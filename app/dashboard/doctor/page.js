@@ -95,7 +95,7 @@ function DoctorDashboard() {
       fee: Number(form.fee),
       experience: Number(form.experience),
       location: form.location.trim(),
-      availableDays: form.availableDays,
+      availableDays: form.availableDays.join(", "),
     };
     setSaving(true);
     try {

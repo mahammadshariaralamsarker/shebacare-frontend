@@ -98,9 +98,9 @@ export default function HomePage() {
             <label className="label" htmlFor="sort">Sort by</label>
             <select id="sort" className="input" value={sort} onChange={change(setSort)}>
               <option value="newest">Newest first</option>
-              <option value="feeAsc">Fee: low to high</option>
-              <option value="feeDesc">Fee: high to low</option>
-              <option value="experienceDesc">Experience: high to low</option>
+              <option value="fee_asc">Fee: low to high</option>
+              <option value="fee_desc">Fee: high to low</option>
+              <option value="experience">Experience: high to low</option>
             </select>
           </div>
         </div>
