@@ -72,17 +72,21 @@ function LoginForm() {
 
       <div className="mt-7 rounded-2xl border border-dashed border-slate-200 bg-slate-50/80 p-4">
         <p className="text-center text-[11px] font-bold uppercase tracking-widest text-slate-400">
-          Demo login — one click
+          Demo accounts — tap to fill
         </p>
         <div className="mt-3 grid grid-cols-3 gap-2">
           {[["Admin", "admin@sheba.test", "Admin123!"], ["Doctor", "doctor@sheba.test", "Doctor123!"], ["Patient", "patient@sheba.test", "Patient123!"]].map(([label, em, pw]) => (
             <button key={label} type="button" disabled={submitting}
-              className="rounded-xl border border-slate-200 bg-white px-2 py-2.5 text-sm font-semibold text-slate-700 shadow-sm transition hover:border-brand-500 hover:text-brand-700 disabled:opacity-50"
-              onClick={async () => { setSubmitting(true); setError(""); try { go(await login(em, pw)); } catch (err) { setError(err.message); } finally { setSubmitting(false); } }}>
+              aria-pressed={email === em}
+              className={`rounded-xl border bg-white px-2 py-2.5 text-sm font-semibold shadow-sm transition disabled:opacity-50 ${email === em ? "border-brand-500 text-brand-700 ring-2 ring-brand-500/20" : "border-slate-200 text-slate-700 hover:border-brand-500 hover:text-brand-700"}`}
+              onClick={() => { setEmail(em); setPassword(pw); setError(""); setGoogleAccount(false); }}>
               {label}
             </button>
           ))}
         </div>
+        <p className="mt-2.5 text-center text-xs text-slate-400">
+          Fills the email and password above — then press Log In.
+        </p>
       </div>
 
       <p className="mt-7 text-center text-sm text-slate-500">
