@@ -22,6 +22,7 @@ function RegisterForm() {
   const [info, setInfo] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [resendIn, setResendIn] = useState(0);
+  const [googleAccount, setGoogleAccount] = useState(false);
 
   const set = (k) => (e) => setForm({ ...form, [k]: e.target.value });
   function go(user) {
@@ -59,6 +60,7 @@ function RegisterForm() {
       setStep(2);
     } catch (err) {
       setError(err.message);
+      if (err.code === "GOOGLE_ACCOUNT") setGoogleAccount(true);
     } finally {
       setSubmitting(false);
     }
@@ -100,11 +102,22 @@ function RegisterForm() {
             : `Enter the 6-digit code sent to ${form.email}. It expires in 10 minutes.`}
         </p>
 
+        {step === 1 && (
+          <>
+            <div className="mt-6">
+              <GoogleButton onDone={go} highlight={googleAccount} />
+              <p className="mt-2 text-center text-xs text-slate-500">Have a Google account? Continue with Google — no password needed. Already have a password account with this email? Google will log into that same account, no duplicate will be created.</p>
+            </div>
+            <div className="my-5 flex items-center gap-3 text-xs text-slate-400">
+              <span className="h-px flex-1 bg-slate-200" /> or sign up with email <span className="h-px flex-1 bg-slate-200" />
+            </div>
+          </>
+        )}
         {info && <p className="mt-4 rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-700">{info}</p>}
-        {error && <p className="mt-4 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
+        {error && <p className={`mt-4 rounded-lg px-3 py-2 text-sm ${googleAccount ? "bg-amber-50 text-amber-800" : "bg-red-50 text-red-700"}`}>{error}{googleAccount && " Use the highlighted Google button above."}</p>}
 
         {step === 1 ? (
-          <form onSubmit={onSubmitForm} className="mt-6 space-y-4" noValidate>
+          <form onSubmit={onSubmitForm} className="space-y-4" noValidate>
             <div>
               <label className="label" htmlFor="name">Full name</label>
               <input id="name" className="input" autoComplete="name" placeholder="Your name"
@@ -159,10 +172,6 @@ function RegisterForm() {
           </form>
         )}
 
-        <div className="my-5 flex items-center gap-3 text-xs text-slate-400">
-          <span className="h-px flex-1 bg-slate-200" /> OR <span className="h-px flex-1 bg-slate-200" />
-        </div>
-        <GoogleButton onDone={go} />
         <p className="mt-6 text-center text-sm text-slate-500">
           Already have an account? <Link href="/login" className="font-semibold text-brand-700 hover:underline">Log In</Link>
         </p>

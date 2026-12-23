@@ -6,7 +6,7 @@ import { useAuth } from "@/lib/auth";
 // Flow: Google gives us a signed credential (ID token) in the browser,
 // we send it to our backend, the backend verifies it with Google and
 // returns our own JWT. The frontend never trusts the credential itself.
-export default function GoogleButton({ onDone }) {
+export default function GoogleButton({ onDone, highlight = false }) {
   const clientId = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID;
   const ref = useRef(null);
   const [error, setError] = useState("");
@@ -31,7 +31,7 @@ export default function GoogleButton({ onDone }) {
       });
       if (ref.current) {
         window.google?.accounts.id.renderButton(ref.current, {
-          theme: "outline", size: "large", width: 320, text: "continue_with",
+          theme: "filled_blue", size: "large", width: 360, text: "continue_with",
         });
       }
     };
@@ -48,7 +48,7 @@ export default function GoogleButton({ onDone }) {
     );
   }
   return (
-    <div className="flex flex-col items-center gap-2">
+    <div className={`flex flex-col items-center gap-2 rounded-xl p-2 transition ${highlight ? "bg-brand-50 ring-4 ring-brand-500 animate-pulse" : ""}`}>
       <div ref={ref} />
       {error && <p className="text-sm text-red-600">{error}</p>}
     </div>
