@@ -38,7 +38,7 @@ After login each role lands on its own dashboard (`/dashboard`,
 
 - **Next.js 14** (App Router, plain JavaScript — no TypeScript)
 - **React 18**, **Tailwind CSS 3**
-- Talks to a separate **Node.js + Express + PostgreSQL** backend over REST
+- Talks to a separate **NestJS (on Express) + PostgreSQL + Prisma** backend over REST
 - Payments: **Stripe Checkout** (sandbox), verified on the server
 
 ## Live links
