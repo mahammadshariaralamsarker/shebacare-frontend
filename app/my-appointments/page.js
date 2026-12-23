@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import AccountShell from "@/components/AccountShell";
+import { ConfirmModal } from "@/components/Modal";
 import AppointmentCard from "@/components/AppointmentCard";
 import { Empty, ErrorBox, Loading, formatMoney } from "@/components/ui";
 import { OverviewCards } from "@/components/Overview";
@@ -17,6 +18,7 @@ function MyAppointments() {
   const [notice, setNotice] = useState("");
   const [filter, setFilter] = useState("ALL");
   const [query, setQuery] = useState("");
+  const [confirmAction, setConfirmAction] = useState(null);
 
   const load = useCallback(async () => {
     setLoading(true); setError("");
@@ -95,12 +97,12 @@ function MyAppointments() {
                             )}
                             {active && (
                               <button className="btn-outline btn-sm" disabled={busyId === a.id}
-                                onClick={() => { if (confirm("Cancel this appointment?")) act(a.id, () => api(`/api/appointments/${a.id}/status`, { method: "PATCH", body: { status: "CANCELLED" } }), "Appointment cancelled."); }}>
+                                onClick={() => setConfirmAction({ title: "Cancel Appointment", message: "Cancel this appointment? The doctor will be notified.", label: "Cancel Appointment", run: () => { setConfirmAction(null); act(a.id, () => api(`/api/appointments/${a.id}/status`, { method: "PATCH", body: { status: "CANCELLED" } }), "Appointment cancelled."); } })}>
                                 Cancel Appointment
                               </button>
                             )}
                             <button className="btn-danger btn-sm" disabled={busyId === a.id}
-                              onClick={() => { if (confirm("Delete this appointment permanently?")) act(a.id, () => api(`/api/appointments/${a.id}`, { method: "DELETE" }), "Appointment deleted."); }}>
+                              onClick={() => setConfirmAction({ title: "Delete Appointment", message: "Delete this appointment permanently? This cannot be undone.", label: "Delete Appointment", run: () => { setConfirmAction(null); act(a.id, () => api(`/api/appointments/${a.id}`, { method: "DELETE" }), "Appointment deleted."); } })}>
                               Delete Appointment
                             </button>
                           </>
@@ -112,6 +114,9 @@ function MyAppointments() {
             </div>
           </>
         )}
+          <ConfirmModal open={!!confirmAction} onClose={() => setConfirmAction(null)}
+        title={confirmAction?.title} message={confirmAction?.message}
+        confirmLabel={confirmAction?.label} onConfirm={() => confirmAction?.run()} />
     </AccountShell>
   );
 }

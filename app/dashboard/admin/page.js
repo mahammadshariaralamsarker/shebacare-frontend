@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from "react";
 import PrivateRoute from "@/components/PrivateRoute";
 import AppointmentCard from "@/components/AppointmentCard";
 import DashboardShell from "@/components/DashboardShell";
+import { Modal, ConfirmModal } from "@/components/Modal";
 import { Empty, ErrorBox, Loading, StatusBadge, formatDate, formatMoney } from "@/components/ui";
 import { BarChart, OverviewCards, QuickActions, RecentAppointments } from "@/components/Overview";
 import { api, asList, unwrap } from "@/lib/api";
@@ -79,6 +80,11 @@ function AdminDashboard() {
   const [doctorForm, setDoctorForm] = useState({ specialty: "", bio: "", fee: "", experience: "", location: "", availableDays: "" });
   const [doctorSpecialty, setDoctorSpecialty] = useState("");
   const [saving, setSaving] = useState(false);
+  const [confirmAction, setConfirmAction] = useState(null);
+  const [offerModal, setOfferModal] = useState(false);
+  const [noticeModal, setNoticeModal] = useState(false);
+  const [userEdit, setUserEdit] = useState(null); // {user, role}
+  const [apptEdit, setApptEdit] = useState(null); // {appt, status}
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -226,7 +232,7 @@ function AdminDashboard() {
       if (editingOffer) await api(`/api/admin/offers/${editingOffer}`, { method: "PATCH", body });
       else await api("/api/admin/offers", { method: "POST", body });
       setNotice(editingOffer ? "Offer updated." : "Offer created.");
-      setOfferForm(EMPTY_OFFER); setEditingOffer(null);
+      setOfferForm(EMPTY_OFFER); setEditingOffer(null); setOfferModal(false);
       await load();
     } catch (err) { setNotice(err.message); } finally { setSaving(false); }
   }
@@ -241,7 +247,7 @@ function AdminDashboard() {
       if (editingNotice) await api(`/api/admin/notices/${editingNotice}`, { method: "PATCH", body });
       else await api("/api/admin/notices", { method: "POST", body });
       setNotice(editingNotice ? "Notice updated." : "Notice published.");
-      setNoticeForm(EMPTY_NOTICE); setEditingNotice(null);
+      setNoticeForm(EMPTY_NOTICE); setEditingNotice(null); setNoticeModal(false);
       await load();
     } catch (err) { setNotice(err.message); } finally { setSaving(false); }
   }
@@ -458,23 +464,24 @@ function AdminDashboard() {
                     <tr key={u.id} className="border-t border-slate-100 hover:bg-slate-50">
                       <td className="px-4 py-3 font-medium">{u.name}</td>
                       <td className="px-4 py-3 text-slate-500">{u.email}</td>
-                      <td className="px-4 py-3">
-                        <select className="input !w-auto !py-1.5" value={u.role} disabled={busyId === u.id || u.id === user?.id}
-                          onChange={(e) => act(u.id, () => api(`/api/admin/users/${u.id}/role`, { method: "PATCH", body: { role: e.target.value } }), `${u.name} is now ${e.target.value}.`)}>
-                          <option value="PATIENT">PATIENT</option><option value="DOCTOR">DOCTOR</option><option value="ADMIN">ADMIN</option>
-                        </select>
-                      </td>
+                      <td className="px-4 py-3"><span className="badge bg-brand-50 text-brand-700">{u.role}</span></td>
                       <td className="px-4 py-3">{isBlocked(u)
                         ? <span className="badge bg-red-100 text-red-700">BLOCKED</span>
                         : <span className="badge bg-emerald-100 text-emerald-800">ACTIVE</span>}</td>
-                      <td className="px-4 py-3">
+                      <td className="px-4 py-3"><span className="flex flex-wrap gap-1.5">
+                        <button className="btn-outline btn-sm" disabled={busyId === u.id || u.id === user?.id}
+                          onClick={() => setUserEdit({ user: u, role: u.role })}>Edit User</button>
                         <button className={isBlocked(u) ? "btn btn-sm" : "btn-danger btn-sm"}
                           disabled={busyId === u.id || u.id === user?.id}
-                          onClick={() => act(u.id, () => api(`/api/admin/users/${u.id}/block`, { method: "PATCH", body: { isBlocked: !isBlocked(u) } }),
-                            isBlocked(u) ? `${u.name} unblocked.` : `${u.name} blocked.`)}>
+                          onClick={() => setConfirmAction({
+                            title: isBlocked(u) ? "Unblock User" : "Block User",
+                            message: isBlocked(u) ? `Unblock ${u.name}? They will be able to log in again.` : `Block ${u.name}? They will not be able to log in until unblocked.`,
+                            label: isBlocked(u) ? "Unblock User" : "Block User",
+                            run: () => { setConfirmAction(null); act(u.id, () => api(`/api/admin/users/${u.id}/block`, { method: "PATCH", body: { isBlocked: !isBlocked(u) } }), isBlocked(u) ? `${u.name} unblocked.` : `${u.name} blocked.`); },
+                          })}>
                           {isBlocked(u) ? "Unblock" : "Block"}
                         </button>
-                      </td>
+                      </span></td>
                     </tr>
                   ))}
                 </tbody>
@@ -493,21 +500,20 @@ function AdminDashboard() {
                 {doctorSpecialties.map((sp) => <option key={sp} value={sp}>{sp}</option>)}
               </select>
             </div>
-            {editingDoctor && (
-              <form onSubmit={saveDoctor} className="card grid gap-4 sm:grid-cols-2 lg:grid-cols-3" noValidate>
-                <h4 className="font-bold text-slate-900 sm:col-span-2 lg:col-span-3">Edit Doctor Profile</h4>
+            <Modal open={!!editingDoctor} onClose={() => setEditingDoctor(null)} title="Edit Doctor Profile" wide>
+              <form onSubmit={saveDoctor} className="grid gap-4 sm:grid-cols-2" noValidate>
                 <div><label className="label">Specialty *</label><input className="input" value={doctorForm.specialty} onChange={(e) => setDoctorForm({ ...doctorForm, specialty: e.target.value })} /></div>
                 <div><label className="label">Fee (BDT) *</label><input type="number" min="1" className="input" value={doctorForm.fee} onChange={(e) => setDoctorForm({ ...doctorForm, fee: e.target.value })} /></div>
                 <div><label className="label">Experience (years)</label><input type="number" min="0" className="input" value={doctorForm.experience} onChange={(e) => setDoctorForm({ ...doctorForm, experience: e.target.value })} /></div>
                 <div><label className="label">Location</label><input className="input" value={doctorForm.location} onChange={(e) => setDoctorForm({ ...doctorForm, location: e.target.value })} /></div>
                 <div><label className="label">Available days</label><input className="input" placeholder="Saturday, Sunday" value={doctorForm.availableDays} onChange={(e) => setDoctorForm({ ...doctorForm, availableDays: e.target.value })} /></div>
                 <div><label className="label">Bio</label><input className="input" value={doctorForm.bio} onChange={(e) => setDoctorForm({ ...doctorForm, bio: e.target.value })} /></div>
-                <div className="flex gap-2 sm:col-span-2 lg:col-span-3">
-                  <button className="btn" disabled={saving}>{saving ? "Saving..." : "Save Doctor"}</button>
+                <div className="flex justify-end gap-2 sm:col-span-2">
                   <button type="button" className="btn-outline" onClick={() => setEditingDoctor(null)}>Cancel</button>
+                  <button className="btn" disabled={saving}>{saving ? "Saving..." : "Save Doctor"}</button>
                 </div>
               </form>
-            )}
+            </Modal>
             {visibleDoctors.length === 0 ? <Empty title="No doctors found" hint="Doctor profiles will appear here for edit / approve / feature control." /> : (
               <div className="card overflow-x-auto !p-0">
                 <table className="w-full min-w-[980px] text-left text-sm">
@@ -540,7 +546,7 @@ function AdminDashboard() {
                             onClick={() => act(d.id, () => api(`/api/admin/doctors/${d.id}`, { method: "PATCH", body: { isApproved: !d.isApproved } }),
                               d.isApproved ? "Doctor unapproved (hidden)." : "Doctor approved.")}>{d.isApproved ? "Unapprove Doctor" : "Approve Doctor"}</button>
                           <button className="btn-danger btn-sm" disabled={busyId === d.id}
-                            onClick={() => { if (confirm(`Delete doctor profile of ${d.user?.name || "this doctor"}?`)) act(d.id, () => api(`/api/doctors/${d.id}`, { method: "DELETE" }), "Doctor profile deleted."); }}>Delete Doctor</button>
+                            onClick={() => setConfirmAction({ title: "Delete Doctor Profile", message: `Delete the doctor profile of ${d.user?.name || "this doctor"}? Patients will no longer see this doctor. This cannot be undone.`, label: "Delete Doctor", run: () => { setConfirmAction(null); act(d.id, () => api(`/api/doctors/${d.id}`, { method: "DELETE" }), "Doctor profile deleted."); } })}>Delete Doctor</button>
                         </span></td>
                       </tr>
                     ))}
@@ -550,9 +556,13 @@ function AdminDashboard() {
             )}
           </div>
         ) : tab === "offers" ? (
-          <div className="grid items-start gap-6 lg:grid-cols-5">
-            <form onSubmit={saveOffer} className="card space-y-4 lg:col-span-2" noValidate>
-              <h3 className="font-bold text-slate-900">{editingOffer ? "Edit Offer" : "Create Offer / Promo Code"}</h3>
+          <div className="space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <h3 className="font-bold text-slate-900">Offers <span className="badge bg-brand-50 text-brand-700">{offers.length}</span></h3>
+              <button className="btn" onClick={() => { setEditingOffer(null); setOfferForm(EMPTY_OFFER); setOfferModal(true); }}>Create Offer</button>
+            </div>
+            <Modal open={offerModal} onClose={() => setOfferModal(false)} title={editingOffer ? "Edit Offer" : "Create Offer / Promo Code"}>
+            <form onSubmit={saveOffer} className="space-y-4" noValidate>
               <div><label className="label" htmlFor="offerTitle">Title *</label>
                 <input id="offerTitle" className="input" placeholder="e.g. Eid Special Discount" value={offerForm.title}
                   onChange={(e) => setOfferForm({ ...offerForm, title: e.target.value })} /></div>
@@ -574,12 +584,13 @@ function AdminDashboard() {
                 <input type="checkbox" checked={Boolean(offerForm.isActive)}
                   onChange={(e) => setOfferForm({ ...offerForm, isActive: e.target.checked })} /> Active (visible on home page)
               </label>
-              <div className="flex gap-2">
-                <button className="btn flex-1" disabled={saving}>{saving ? "Saving..." : editingOffer ? "Update Offer" : "Create Offer"}</button>
-                {editingOffer && <button type="button" className="btn-outline" onClick={() => { setEditingOffer(null); setOfferForm(EMPTY_OFFER); }}>Cancel</button>}
+              <div className="flex justify-end gap-2">
+                <button type="button" className="btn-outline" onClick={() => setOfferModal(false)}>Cancel</button>
+                <button className="btn" disabled={saving}>{saving ? "Saving..." : editingOffer ? "Update Offer" : "Create Offer"}</button>
               </div>
             </form>
-            <div className="space-y-3 lg:col-span-3">
+            </Modal>
+            <div className="space-y-3">
               {offers.filter(match).length === 0 ? <Empty title="No offers yet" hint="Create a promo code — it will show on the home page." />
                 : offers.filter(match).map((o) => (
                   <article key={o.id} className="card !p-4">
@@ -593,14 +604,14 @@ function AdminDashboard() {
                       <span className={`badge ${o.isActive ? "bg-emerald-100 text-emerald-800" : "bg-slate-100 text-slate-600"}`}>{o.isActive ? "ACTIVE" : "INACTIVE"}</span>
                     </div>
                     <div className="mt-3 flex flex-wrap gap-2">
-                      <button className="btn-outline btn-sm" onClick={() => { setEditingOffer(o.id); setOfferForm({ ...EMPTY_OFFER, ...o }); }}>Edit Offer</button>
+                      <button className="btn-outline btn-sm" onClick={() => { setEditingOffer(o.id); setOfferForm({ ...EMPTY_OFFER, ...o }); setOfferModal(true); }}>Edit Offer</button>
                       <button className="btn-outline btn-sm" disabled={busyId === o.id}
                         onClick={() => act(o.id, () => api(`/api/admin/offers/${o.id}`, { method: "PATCH", body: { title: o.title, description: o.description, code: o.code, discountPercent: o.discountPercent, expiresAt: o.expiresAt, isActive: !o.isActive } }),
                           o.isActive ? "Offer deactivated." : "Offer activated.")}>
                         {o.isActive ? "Deactivate" : "Activate"}
                       </button>
                       <button className="btn-danger btn-sm" disabled={busyId === o.id}
-                        onClick={() => { if (confirm(`Delete offer ${o.code}?`)) act(o.id, () => api(`/api/admin/offers/${o.id}`, { method: "DELETE" }), "Offer deleted."); }}>
+                        onClick={() => setConfirmAction({ title: "Delete Offer", message: `Delete offer ${o.code} (${o.title})? Patients will no longer be able to use this promo code.`, label: "Delete Offer", run: () => { setConfirmAction(null); act(o.id, () => api(`/api/admin/offers/${o.id}`, { method: "DELETE" }), "Offer deleted."); } })}>
                         Delete Offer
                       </button>
                     </div>
@@ -609,9 +620,13 @@ function AdminDashboard() {
             </div>
           </div>
         ) : tab === "notices" ? (
-          <div className="grid items-start gap-6 lg:grid-cols-5">
-            <form onSubmit={saveNotice} className="card space-y-4 lg:col-span-2" noValidate>
-              <h3 className="font-bold text-slate-900">{editingNotice ? "Edit Notice" : "Publish Notice"}</h3>
+          <div className="space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <h3 className="font-bold text-slate-900">Notices <span className="badge bg-brand-50 text-brand-700">{notices.length}</span></h3>
+              <button className="btn" onClick={() => { setEditingNotice(null); setNoticeForm(EMPTY_NOTICE); setNoticeModal(true); }}>Publish Notice</button>
+            </div>
+            <Modal open={noticeModal} onClose={() => setNoticeModal(false)} title={editingNotice ? "Edit Notice" : "Publish Notice"}>
+            <form onSubmit={saveNotice} className="space-y-4" noValidate>
               <div><label className="label" htmlFor="noticeTitle">Title *</label>
                 <input id="noticeTitle" className="input" placeholder="e.g. Eid holiday schedule" value={noticeForm.title}
                   onChange={(e) => setNoticeForm({ ...noticeForm, title: e.target.value })} /></div>
@@ -622,12 +637,13 @@ function AdminDashboard() {
                 <input type="checkbox" checked={Boolean(noticeForm.isActive)}
                   onChange={(e) => setNoticeForm({ ...noticeForm, isActive: e.target.checked })} /> Active (visible on home page)
               </label>
-              <div className="flex gap-2">
-                <button className="btn flex-1" disabled={saving}>{saving ? "Saving..." : editingNotice ? "Update Notice" : "Publish Notice"}</button>
-                {editingNotice && <button type="button" className="btn-outline" onClick={() => { setEditingNotice(null); setNoticeForm(EMPTY_NOTICE); }}>Cancel</button>}
+              <div className="flex justify-end gap-2">
+                <button type="button" className="btn-outline" onClick={() => setNoticeModal(false)}>Cancel</button>
+                <button className="btn" disabled={saving}>{saving ? "Saving..." : editingNotice ? "Update Notice" : "Publish Notice"}</button>
               </div>
             </form>
-            <div className="space-y-3 lg:col-span-3">
+            </Modal>
+            <div className="space-y-3">
               {notices.filter(match).length === 0 ? <Empty title="No notices yet" hint="Publish a notice — it will show on the home page." />
                 : notices.filter(match).map((n) => (
                   <article key={n.id} className="card !p-4">
@@ -640,14 +656,14 @@ function AdminDashboard() {
                       <span className={`badge ${n.isActive === false ? "bg-slate-100 text-slate-600" : "bg-emerald-100 text-emerald-800"}`}>{n.isActive === false ? "INACTIVE" : "ACTIVE"}</span>
                     </div>
                     <div className="mt-3 flex flex-wrap gap-2">
-                      <button className="btn-outline btn-sm" onClick={() => { setEditingNotice(n.id); setNoticeForm({ title: n.title || "", body: n.body || "", isActive: n.isActive !== false }); }}>Edit Notice</button>
+                      <button className="btn-outline btn-sm" onClick={() => { setEditingNotice(n.id); setNoticeForm({ title: n.title || "", body: n.body || "", isActive: n.isActive !== false }); setNoticeModal(true); }}>Edit Notice</button>
                       <button className="btn-outline btn-sm" disabled={busyId === n.id}
                         onClick={() => act(n.id, () => api(`/api/admin/notices/${n.id}`, { method: "PATCH", body: { title: n.title, body: n.body, isActive: n.isActive === false } }),
                           n.isActive === false ? "Notice activated." : "Notice deactivated.")}>
                         {n.isActive === false ? "Activate" : "Deactivate"}
                       </button>
                       <button className="btn-danger btn-sm" disabled={busyId === n.id}
-                        onClick={() => { if (confirm("Delete this notice?")) act(n.id, () => api(`/api/admin/notices/${n.id}`, { method: "DELETE" }), "Notice deleted."); }}>
+                        onClick={() => setConfirmAction({ title: "Delete Notice", message: `Delete the notice "${n.title}"? It will disappear from the home page immediately.`, label: "Delete Notice", run: () => { setConfirmAction(null); act(n.id, () => api(`/api/admin/notices/${n.id}`, { method: "DELETE" }), "Notice deleted."); } })}>
                         Delete Notice
                       </button>
                     </div>
@@ -667,7 +683,16 @@ function AdminDashboard() {
         ) : tab === "appointments" ? (
           appointments.filter(match).length === 0 ? <Empty title={q ? "No matching appointments" : "No appointments yet"} /> : (
             <div className="grid gap-4 md:grid-cols-2">
-              {appointments.filter(match).map((a) => <AppointmentCard key={a.id} appt={a} showPatient />)}
+              {appointments.filter(match).map((a) => (
+                <AppointmentCard key={a.id} appt={a} showPatient actions={(
+                  <>
+                    <button className="btn-outline btn-sm" disabled={busyId === a.id}
+                      onClick={() => setApptEdit({ appt: a, status: String(a.status || "PENDING").toUpperCase() })}>Update Status</button>
+                    <button className="btn-danger btn-sm" disabled={busyId === a.id}
+                      onClick={() => setConfirmAction({ title: "Delete Appointment", message: `Delete the appointment of ${a.patientName || a.patient?.name || "this patient"} on ${formatDate(a.date)} permanently?`, label: "Delete Appointment", run: () => { setConfirmAction(null); act(a.id, () => api(`/api/appointments/${a.id}`, { method: "DELETE" }), "Appointment deleted."); } })}>Delete Appointment</button>
+                  </>
+                )} />
+              ))}
             </div>
           )
         ) : tab === "payments" ? (
@@ -721,6 +746,54 @@ function AdminDashboard() {
             </section>
           </div>
         )}
+
+      <Modal open={!!userEdit} onClose={() => setUserEdit(null)} title="Edit User">
+        {userEdit && (
+          <form className="space-y-4" onSubmit={(e) => { e.preventDefault();
+            const u = userEdit.user; setUserEdit(null);
+            act(u.id, () => api(`/api/admin/users/${u.id}/role`, { method: "PATCH", body: { role: userEdit.role } }), `${u.name} is now ${userEdit.role}.`); }}>
+            <dl className="space-y-1 text-sm">
+              <div className="flex justify-between"><dt className="text-slate-500">Name</dt><dd className="font-medium">{userEdit.user.name}</dd></div>
+              <div className="flex justify-between"><dt className="text-slate-500">Email</dt><dd className="font-medium">{userEdit.user.email}</dd></div>
+              <div className="flex justify-between"><dt className="text-slate-500">Status</dt><dd className="font-medium">{isBlocked(userEdit.user) ? "Blocked" : "Active"}</dd></div>
+            </dl>
+            <div><label className="label" htmlFor="userRole">Role</label>
+              <select id="userRole" className="input" value={userEdit.role}
+                onChange={(e) => setUserEdit({ ...userEdit, role: e.target.value })}>
+                <option value="PATIENT">PATIENT</option><option value="DOCTOR">DOCTOR</option><option value="ADMIN">ADMIN</option>
+              </select>
+              <p className="mt-1 text-xs text-slate-400">Changing the role takes effect on the user's next request.</p></div>
+            <div className="flex justify-end gap-2">
+              <button type="button" className="btn-outline" onClick={() => setUserEdit(null)}>Cancel</button>
+              <button className="btn" disabled={busyId === userEdit.user.id}>Save User</button>
+            </div>
+          </form>
+        )}
+      </Modal>
+
+      <Modal open={!!apptEdit} onClose={() => setApptEdit(null)} title="Update Appointment Status">
+        {apptEdit && (
+          <form className="space-y-4" onSubmit={(e) => { e.preventDefault();
+            const a = apptEdit.appt; setApptEdit(null);
+            act(a.id, () => api(`/api/appointments/${a.id}/status`, { method: "PATCH", body: { status: apptEdit.status } }), `Appointment ${apptEdit.status.toLowerCase()}.`); }}>
+            <p className="text-sm text-slate-600">{apptEdit.appt.patientName || apptEdit.appt.patient?.name || "Patient"} · {formatDate(apptEdit.appt.date)} {apptEdit.appt.timeSlot || ""} · {apptEdit.appt.doctor?.user?.name || "Doctor"}</p>
+            <div><label className="label" htmlFor="apptStatus">Status</label>
+              <select id="apptStatus" className="input" value={apptEdit.status}
+                onChange={(e) => setApptEdit({ ...apptEdit, status: e.target.value })}>
+                <option value="PENDING">PENDING</option><option value="APPROVED">APPROVED</option>
+                <option value="COMPLETED">COMPLETED</option><option value="CANCELLED">CANCELLED</option>
+              </select></div>
+            <div className="flex justify-end gap-2">
+              <button type="button" className="btn-outline" onClick={() => setApptEdit(null)}>Cancel</button>
+              <button className="btn" disabled={busyId === apptEdit.appt.id}>Save Status</button>
+            </div>
+          </form>
+        )}
+      </Modal>
+
+      <ConfirmModal open={!!confirmAction} onClose={() => setConfirmAction(null)}
+        title={confirmAction?.title} message={confirmAction?.message}
+        confirmLabel={confirmAction?.label} onConfirm={() => confirmAction?.run()} />
     </DashboardShell>
   );
 }

@@ -3,6 +3,8 @@ import { useCallback, useEffect, useState } from "react";
 import PrivateRoute from "@/components/PrivateRoute";
 import AppointmentCard from "@/components/AppointmentCard";
 import DashboardShell from "@/components/DashboardShell";
+import { Modal, ConfirmModal } from "@/components/Modal";
+import Link from "next/link";
 import { Empty, ErrorBox, Loading, StatusBadge, formatDate, formatMoney } from "@/components/ui";
 import { OverviewCards, RecentAppointments } from "@/components/Overview";
 import { api, asList, unwrap } from "@/lib/api";
@@ -33,7 +35,9 @@ function DoctorDashboard() {
   const [notes, setNotes] = useState({});
   const [account, setAccount] = useState({ name: "", phone: "" });
   const [pw, setPw] = useState({ currentPassword: "", newPassword: "", confirm: "" });
-  const [expandedColleague, setExpandedColleague] = useState(null);
+  const [colleagueDetail, setColleagueDetail] = useState(null);
+  const [confirmAction, setConfirmAction] = useState(null); // {title,message,label,run}
+  const [noteEdit, setNoteEdit] = useState(null); // appointment being note-edited
   useEffect(() => { const tab = new URLSearchParams(window.location.search).get("tab");
     if (["overview","requests","patients","profile","earnings","colleagues","offers","followup","settings"].includes(tab)) setSection(tab); }, []);
   useEffect(() => { if (user) setAccount({ name: user.name || "", phone: user.phone || "" }); }, [user?.name, user?.phone]);
@@ -147,7 +151,7 @@ function DoctorDashboard() {
   }
 
   async function deleteProfile() {
-    if (!profile || !confirm("Delete your doctor profile? Patients will no longer see you.")) return;
+    if (!profile) return; setConfirmAction(null);
     setSaving(true);
     try {
       await api(`/api/doctors/${profile.id}`, { method: "DELETE" });
@@ -292,12 +296,14 @@ function DoctorDashboard() {
                         <button className="btn btn-sm" disabled={busyId === a.id} onClick={() => setStatus(a, "COMPLETED")}>Mark as Completed</button>
                       )}
                       {!["CANCELLED", "COMPLETED"].includes(status) && (
-                        <button className="btn-outline btn-sm" disabled={busyId === a.id} onClick={() => setStatus(a, "CANCELLED")}>Cancel Appointment</button>
+                        <button className="btn-outline btn-sm" disabled={busyId === a.id}
+                          onClick={() => setConfirmAction({ title: "Cancel Appointment", message: `Cancel the appointment with ${a.patientName || a.patient?.name || "this patient"} on ${a.date || ""} ${a.timeSlot || ""}? The patient will be notified by email.`, label: "Cancel Appointment", run: () => { setConfirmAction(null); setStatus(a, "CANCELLED"); } })}>Cancel Appointment</button>
                       )}
                     </>
                   )} />
-                  <div className="card -mt-2 flex gap-2"><input className="input" placeholder="Private doctor note..." value={notes[a.id] ?? a.doctorNote ?? ""} onChange={(e)=>setNotes({...notes,[a.id]:e.target.value})} />
-                  <button className="btn-outline btn-sm" disabled={busyId===a.id} onClick={()=>saveNote(a)}>Save Note</button></div>
+                  <div className="card -mt-2 flex flex-wrap items-center justify-between gap-2">
+                    <p className="text-sm text-slate-500">{(notes[a.id] ?? a.doctorNote) ? `Note: ${notes[a.id] ?? a.doctorNote}` : "No private note for this appointment."}</p>
+                    <button className="btn-outline btn-sm" disabled={busyId===a.id} onClick={()=>setNoteEdit(a)}>{a.doctorNote ? "Edit Note" : "Add Note"}</button></div>
                   </div>
                 );
               })}
@@ -348,7 +354,8 @@ function DoctorDashboard() {
               {saving ? "Saving..." : profile ? "Update Profile" : "Create Profile"}
             </button>
             {profile && (
-              <button type="button" className="btn-danger w-full" disabled={saving} onClick={deleteProfile}>
+              <button type="button" className="btn-danger w-full" disabled={saving}
+                onClick={() => setConfirmAction({ title: "Delete Doctor Profile", message: "Delete your doctor profile? Patients will no longer see you. This cannot be undone.", label: "Delete Profile", run: deleteProfile })}>
                 Delete My Profile
               </button>
             )}
@@ -383,18 +390,19 @@ function DoctorDashboard() {
                 </tr></thead>
                 <tbody>
                   {visibleColleagues.map((d) => (
-                    <tr key={d.id} className={`border-t border-slate-100 hover:bg-slate-50 ${isMe(d) ? "bg-brand-50/60" : ""}`}>
+                    <tr key={d.id} onClick={() => setColleagueDetail(d)} className={`cursor-pointer border-t border-slate-100 hover:bg-slate-50 ${isMe(d) ? "bg-brand-50/60" : ""}`}>
                       <td className="px-4 py-3 font-medium">{d.user?.name || d.name || "Doctor"}
                         {isMe(d) && <span className="badge ml-2 bg-brand-600 text-white">YOU</span>}
                         {d.isFeatured && <span className="badge ml-1 bg-brand-50 text-brand-700">★ FEATURED</span>}
                         <span className="block text-xs font-normal text-slate-400">{d.user?.email || ""}</span></td>
-                      <td className="px-4 py-3">{d.specialty || "-"}{expandedColleague===d.id && <span className="block max-w-xs text-xs text-slate-500">{d.bio||"No bio."}</span>}</td>
+                      <td className="px-4 py-3">{d.specialty || "-"}</td>
                       <td className="px-4 py-3 font-semibold">{formatMoney(d.fee ?? 0)}</td>
                       <td className="px-4 py-3">{d.experience ?? "-"} yrs</td>
                       <td className="px-4 py-3">{d.location || "-"}<span className="block text-xs text-slate-400">{Array.isArray(d.availableDays) ? d.availableDays.join(", ") : (d.availableDays || "")}</span></td>
-                      <td className="px-4 py-3">{isMe(d)
-                        ? <button className="btn-outline btn-sm" onClick={() => go("profile")}>Edit My Profile</button>
-                        : <button className="btn-outline btn-sm" onClick={()=>setExpandedColleague(expandedColleague===d.id?null:d.id)}>{expandedColleague===d.id?"Hide Details":"View Details"}</button>}</td>
+                      <td className="px-4 py-3"><span className="flex flex-wrap gap-1.5">
+                        <button className="btn-outline btn-sm" onClick={(e) => { e.stopPropagation(); setColleagueDetail(d); }}>View Details</button>
+                        {isMe(d) && <button className="btn btn-sm" onClick={(e) => { e.stopPropagation(); go("profile"); }}>Edit My Profile</button>}
+                      </span></td>
                     </tr>
                   ))}
                 </tbody>
@@ -483,6 +491,62 @@ function DoctorDashboard() {
           <button className="btn-outline mt-5" onClick={() => go("profile")}>Schedule / Doctor Profile</button>
         </section>
       )}
+
+      <Modal open={!!colleagueDetail} onClose={() => setColleagueDetail(null)}
+        title={colleagueDetail ? (colleagueDetail.user?.name || colleagueDetail.name || "Doctor") : "Doctor"}>
+        {colleagueDetail && (
+          <div className="space-y-4">
+            <div className="flex flex-wrap gap-1.5">
+              {isMe(colleagueDetail) && <span className="badge bg-brand-600 text-white">YOU</span>}
+              {colleagueDetail.isFeatured && <span className="badge bg-brand-50 text-brand-700">★ FEATURED</span>}
+              {colleagueDetail.isAvailable === false
+                ? <span className="badge bg-red-100 text-red-700">BOOKINGS PAUSED</span>
+                : <span className="badge bg-emerald-100 text-emerald-800">ACCEPTING BOOKINGS</span>}
+            </div>
+            <p className="text-sm leading-relaxed text-slate-600">{colleagueDetail.bio || "No bio provided yet."}</p>
+            <dl className="grid grid-cols-2 gap-x-4 gap-y-3 text-sm">
+              {[["Specialty", colleagueDetail.specialty], ["Consultation Fee", formatMoney(colleagueDetail.fee ?? 0)],
+                ["Experience", colleagueDetail.experience != null ? `${colleagueDetail.experience} years` : null],
+                ["Location", colleagueDetail.location],
+                ["Available Days", Array.isArray(colleagueDetail.availableDays) ? colleagueDetail.availableDays.join(", ") : colleagueDetail.availableDays],
+                ["Email", colleagueDetail.user?.email], ["Phone", colleagueDetail.user?.phone],
+              ].filter(([, v]) => v).map(([k, v]) => (
+                <div key={k}><dt className="text-xs font-medium uppercase tracking-wide text-slate-400">{k}</dt>
+                <dd className="mt-0.5 font-medium text-slate-800">{v}</dd></div>
+              ))}
+            </dl>
+            <div className="flex flex-wrap justify-end gap-2 border-t border-slate-100 pt-4">
+              <button type="button" className="btn-outline" onClick={() => setColleagueDetail(null)}>Close</button>
+              {isMe(colleagueDetail)
+                ? <button type="button" className="btn" onClick={() => { setColleagueDetail(null); go("profile"); }}>Edit My Profile</button>
+                : <>
+                    <Link className="btn-outline" href={`/doctors/${colleagueDetail.id}`}>View Public Profile</Link>
+                    <Link className="btn" href={`/doctors/${colleagueDetail.id}`}>Book Appointment</Link>
+                  </>}
+            </div>
+          </div>
+        )}
+      </Modal>
+
+      <Modal open={!!noteEdit} onClose={() => setNoteEdit(null)} title="Appointment Note">
+        {noteEdit && (
+          <form onSubmit={async (e) => { e.preventDefault(); await saveNote(noteEdit); setNoteEdit(null); }} className="space-y-4">
+            <p className="text-sm text-slate-500">Private note for {noteEdit.patientName || noteEdit.patient?.name || "this patient"} — only you can see it.</p>
+            <textarea rows={4} className="input" placeholder="Write your private note..."
+              value={notes[noteEdit.id] ?? noteEdit.doctorNote ?? ""}
+              onChange={(e) => setNotes({ ...notes, [noteEdit.id]: e.target.value })} />
+            <div className="flex justify-end gap-2">
+              <button type="button" className="btn-outline" onClick={() => setNoteEdit(null)}>Cancel</button>
+              <button className="btn" disabled={busyId === noteEdit.id}>{busyId === noteEdit.id ? "Saving..." : "Save Note"}</button>
+            </div>
+          </form>
+        )}
+      </Modal>
+
+      <ConfirmModal open={!!confirmAction} onClose={() => setConfirmAction(null)}
+        title={confirmAction?.title} message={confirmAction?.message}
+        confirmLabel={confirmAction?.label} busy={saving}
+        onConfirm={() => confirmAction?.run()} />
     </DashboardShell>
   );
 }
