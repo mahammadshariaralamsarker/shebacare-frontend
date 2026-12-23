@@ -70,15 +70,15 @@ export default function Navbar() {
                   ))}
                   <button onClick={() => { setMenu(false); onLogout(); }}
                     className="block w-full border-t border-slate-100 px-4 py-2.5 text-left text-sm font-semibold text-red-600 hover:bg-red-50">
-                    Logout
+                    Log Out
                   </button>
                 </div>
               )}
             </div>
           ) : (
             <>
-              <Link href="/login" className="btn-outline btn-sm">Login</Link>
-              <Link href="/register" className="btn btn-sm">Register</Link>
+              <Link href="/login" className="btn-outline btn-sm">Log In</Link>
+              <Link href="/register" className="btn btn-sm">Sign Up</Link>
             </>
           )}
         </div>
@@ -100,12 +100,12 @@ export default function Navbar() {
                 {accountLinks.map((l) => (
                   <Link key={l.href} href={l.href} className={linkCls(l.href)} onClick={() => setOpen(false)}>{l.label}</Link>
                 ))}
-                <button onClick={onLogout} className="btn-outline mt-2">Logout</button>
+                <button onClick={onLogout} className="btn-outline mt-2">Log Out</button>
               </>
             ) : (
               <div className="mt-2 flex gap-2">
-                <Link href="/login" className="btn-outline flex-1" onClick={() => setOpen(false)}>Login</Link>
-                <Link href="/register" className="btn flex-1" onClick={() => setOpen(false)}>Register</Link>
+                <Link href="/login" className="btn-outline flex-1" onClick={() => setOpen(false)}>Log In</Link>
+                <Link href="/register" className="btn flex-1" onClick={() => setOpen(false)}>Sign Up</Link>
               </div>
             )}
           </div>

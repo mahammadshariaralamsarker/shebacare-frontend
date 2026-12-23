@@ -131,7 +131,7 @@ function RegisterForm() {
                 placeholder="Repeat your password" value={form.confirm} onChange={set("confirm")} />
             </div>
             <button className="btn w-full" disabled={submitting}>
-              {submitting ? "Sending OTP..." : "Send verification code"}
+              {submitting ? "Sending OTP..." : "Send Verification Code"}
             </button>
           </form>
         ) : (
@@ -143,12 +143,12 @@ function RegisterForm() {
                 value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))} />
             </div>
             <button className="btn w-full" disabled={submitting}>
-              {submitting ? "Verifying..." : "Verify & create account"}
+              {submitting ? "Verifying..." : "Verify and Create Account"}
             </button>
             <div className="flex items-center justify-between text-sm">
               <button type="button" className="font-semibold text-slate-500 hover:underline"
                 onClick={() => { setStep(1); setCode(""); setError(""); }}>
-                Change email
+                Change Email Address
               </button>
               <button type="button" disabled={submitting || resendIn > 0}
                 className="font-semibold text-brand-700 hover:underline disabled:opacity-50"
@@ -164,7 +164,7 @@ function RegisterForm() {
         </div>
         <GoogleButton onDone={go} />
         <p className="mt-6 text-center text-sm text-slate-500">
-          Already have an account? <Link href="/login" className="font-semibold text-brand-700 hover:underline">Login</Link>
+          Already have an account? <Link href="/login" className="font-semibold text-brand-700 hover:underline">Log In</Link>
         </p>
       </div>
     </div>

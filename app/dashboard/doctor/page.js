@@ -265,13 +265,13 @@ function DoctorDashboard() {
                   <AppointmentCard key={a.id} appt={a} showPatient actions={(
                     <>
                       {status === "PENDING" && (
-                        <button className="btn btn-sm" disabled={busyId === a.id} onClick={() => setStatus(a, "APPROVED")}>Approve</button>
+                        <button className="btn btn-sm" disabled={busyId === a.id} onClick={() => setStatus(a, "APPROVED")}>Approve Appointment</button>
                       )}
                       {status === "APPROVED" && (
-                        <button className="btn btn-sm" disabled={busyId === a.id} onClick={() => setStatus(a, "COMPLETED")}>Mark Completed</button>
+                        <button className="btn btn-sm" disabled={busyId === a.id} onClick={() => setStatus(a, "COMPLETED")}>Mark as Completed</button>
                       )}
                       {!["CANCELLED", "COMPLETED"].includes(status) && (
-                        <button className="btn-outline btn-sm" disabled={busyId === a.id} onClick={() => setStatus(a, "CANCELLED")}>Cancel</button>
+                        <button className="btn-outline btn-sm" disabled={busyId === a.id} onClick={() => setStatus(a, "CANCELLED")}>Cancel Appointment</button>
                       )}
                     </>
                   )} />
@@ -294,7 +294,7 @@ function DoctorDashboard() {
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="label" htmlFor="fee">Fee (৳) *</label>
+                <label className="label" htmlFor="fee">Fee (BDT) *</label>
                 <input id="fee" type="number" min="1" className="input" value={form.fee} onChange={set("fee")} />
               </div>
               <div>

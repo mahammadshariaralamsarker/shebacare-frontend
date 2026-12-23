@@ -54,7 +54,7 @@ function LoginForm() {
               placeholder="Your password" value={password} onChange={(e) => setPassword(e.target.value)} />
           </div>
           {error && <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
-          <button className="btn w-full" disabled={submitting}>{submitting ? "Logging in..." : "Login"}</button>
+          <button className="btn w-full" disabled={submitting}>{submitting ? "Logging in..." : "Log In"}</button>
           <p className="text-right text-sm">
             <Link href="/forgot-password" className="font-semibold text-brand-700 hover:underline">Forgot password?</Link>
           </p>

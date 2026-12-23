@@ -24,7 +24,7 @@ export function ErrorBox({ message, onRetry }) {
     <div className="rounded-2xl border border-red-200 bg-red-50 px-6 py-10 text-center">
       <p className="font-semibold text-red-700">Something went wrong</p>
       <p className="mt-1 text-sm text-red-600">{message}</p>
-      {onRetry && <button onClick={onRetry} className="btn mt-4 btn-sm">Try again</button>}
+      {onRetry && <button onClick={onRetry} className="btn mt-4 btn-sm">Retry</button>}
     </div>
   );
 }
@@ -74,7 +74,7 @@ export function StatCards({ stats }) {
 
 export function formatMoney(value) {
   const n = Number(value);
-  return Number.isFinite(n) ? `৳${n.toLocaleString("en-IN")}` : "৳-";
+  return Number.isFinite(n) ? `BDT ${n.toLocaleString("en-IN")}` : "BDT -";
 }
 
 export function formatDate(value) {

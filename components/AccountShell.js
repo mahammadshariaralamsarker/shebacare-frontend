@@ -34,7 +34,7 @@ export default function AccountShell({ title, subtitle, children }) {
           <Link href="/doctors" className="whitespace-nowrap rounded-full border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:border-brand-500 hover:text-brand-700">Book Appointment</Link>
           <button onClick={() => { logout(); router.push("/"); }}
             className="whitespace-nowrap rounded-full border border-red-200 bg-white px-4 py-2 text-sm font-semibold text-red-600 hover:bg-red-50">
-            Logout
+            Log Out
           </button>
         </div>
         <div className="mt-6">{children}</div>

@@ -97,7 +97,7 @@ export default function ForgotPasswordPage() {
                 placeholder="you@example.com" value={email} onChange={(e) => setEmail(e.target.value)} />
             </div>
             <button className="btn w-full" disabled={submitting}>
-              {submitting ? "Sending OTP..." : "Send reset code"}
+              {submitting ? "Sending OTP..." : "Send Reset Code"}
             </button>
           </form>
         ) : (
@@ -119,12 +119,12 @@ export default function ForgotPasswordPage() {
                 placeholder="Repeat your new password" value={confirm} onChange={(e) => setConfirm(e.target.value)} />
             </div>
             <button className="btn w-full" disabled={submitting}>
-              {submitting ? "Resetting..." : "Reset password"}
+              {submitting ? "Resetting..." : "Reset Password"}
             </button>
             <div className="flex items-center justify-between text-sm">
               <button type="button" className="font-semibold text-slate-500 hover:underline"
                 onClick={() => { setStep(1); setCode(""); setError(""); }}>
-                Change email
+                Change Email Address
               </button>
               <button type="button" disabled={submitting || resendIn > 0}
                 className="font-semibold text-brand-700 hover:underline disabled:opacity-50"
@@ -136,7 +136,7 @@ export default function ForgotPasswordPage() {
         )}
 
         <p className="mt-6 text-center text-sm text-slate-500">
-          Remembered it? <Link href="/login" className="font-semibold text-brand-700 hover:underline">Login</Link>
+          Remembered it? <Link href="/login" className="font-semibold text-brand-700 hover:underline">Log In</Link>
         </p>
       </div>
     </div>

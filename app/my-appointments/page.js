@@ -59,6 +59,7 @@ function MyAppointments() {
         : error ? <ErrorBox message={error} onRetry={load} />
         : (
           <>
+            <h2 className="mb-3 text-lg font-bold text-slate-900">Overview</h2>
             <OverviewCards items={[
               { label: "Total Appointments", value: appointments.length },
               { label: "Upcoming", value: upcoming, hint: "Pending / approved" },
@@ -95,12 +96,12 @@ function MyAppointments() {
                             {active && (
                               <button className="btn-outline btn-sm" disabled={busyId === a.id}
                                 onClick={() => { if (confirm("Cancel this appointment?")) act(a.id, () => api(`/api/appointments/${a.id}/status`, { method: "PATCH", body: { status: "CANCELLED" } }), "Appointment cancelled."); }}>
-                                Cancel
+                                Cancel Appointment
                               </button>
                             )}
                             <button className="btn-danger btn-sm" disabled={busyId === a.id}
                               onClick={() => { if (confirm("Delete this appointment permanently?")) act(a.id, () => api(`/api/appointments/${a.id}`, { method: "DELETE" }), "Appointment deleted."); }}>
-                              Delete
+                              Delete Appointment
                             </button>
                           </>
                         )} />

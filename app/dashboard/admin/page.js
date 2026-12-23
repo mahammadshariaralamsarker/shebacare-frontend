@@ -26,7 +26,7 @@ function SummaryCards({ items }) {
   );
 }
 
-// Bilingual (Bangla + English) follow-up mail template for one appointment.
+// Follow-up mail template for one appointment.
 function followUpTemplate(kind, a) {
   const patient = a.patientName || a.patient?.name || "Patient";
   const doctor = a.doctor?.user?.name || a.doctor?.name || "your doctor";
@@ -34,16 +34,16 @@ function followUpTemplate(kind, a) {
   const amount = a.amount != null ? formatMoney(a.amount) : a.doctor?.fee != null ? formatMoney(a.doctor.fee) : "";
   const lines = {
     upcoming: [
-      `ShebaCare: Tomorrow's appointment reminder / আগামীকালের অ্যাপয়েন্টমেন্ট রিমাইন্ডার`,
-      `Hello ${patient},\nThis is a reminder from ShebaCare: your appointment with ${doctor} is tomorrow (${when}). Please arrive a little early and bring your previous reports/prescriptions if you have any.\n\nআসসালামু আলাইকুম ${patient},\nShebaCare থেকে মনে করিয়ে দিচ্ছি: আগামীকাল (${when}) ${doctor}-এর সাথে আপনার অ্যাপয়েন্টমেন্ট আছে। অনুগ্রহ করে একটু আগে আসুন এবং আগের রিপোর্ট/প্রেসক্রিপশন থাকলে সাথে আনুন।\n\nThank you / ধন্যবাদ,\nShebaCare Team`,
+      `ShebaCare: Tomorrow's appointment reminder`,
+      `Hello ${patient},\nThis is a reminder from ShebaCare: your appointment with ${doctor} is tomorrow (${when}). Please arrive a little early and bring your previous reports/prescriptions if you have any.\n\nThank you,\nShebaCare Team`,
     ],
     unpaid: [
-      `ShebaCare: Payment pending for your appointment / আপনার অ্যাপয়েন্টমেন্টের পেমেন্ট বাকি আছে`,
-      `Hello ${patient},\nYour appointment with ${doctor} on ${when} is booked, but the payment${amount ? ` (${amount})` : ""} is still pending. Please log in to ShebaCare and complete the payment from your dashboard so your slot stays confirmed.\n\nআসসালামু আলাইকুম ${patient},\n${when} তারিখে ${doctor}-এর সাথে আপনার অ্যাপয়েন্টমেন্ট বুক করা আছে, কিন্তু পেমেন্ট${amount ? ` (${amount})` : ""} এখনো বাকি আছে। অনুগ্রহ করে ShebaCare-এ লগইন করে ড্যাশবোর্ড থেকে পেমেন্ট সম্পন্ন করুন, যাতে আপনার স্লটটি নিশ্চিত থাকে।\n\nThank you / ধন্যবাদ,\nShebaCare Team`,
+      `ShebaCare: Payment pending for your appointment`,
+      `Hello ${patient},\nYour appointment with ${doctor} on ${when} is booked, but the payment${amount ? ` (${amount})` : ""} is still pending. Please log in to ShebaCare and complete the payment from your dashboard so your slot stays confirmed.\n\nThank you,\nShebaCare Team`,
     ],
     completed: [
-      `ShebaCare: How are you feeling now? / এখন কেমন আছেন?`,
-      `Hello ${patient},\nWe hope your visit with ${doctor} on ${when} went well. How are you feeling now? If you need a follow-up visit or have any question, just reply to this email or book again from ShebaCare.\n\nআসসালামু আলাইকুম ${patient},\nআশা করি ${when} তারিখে ${doctor}-এর সাথে আপনার সাক্ষাৎ ভালো হয়েছে। এখন কেমন আছেন? ফলো-আপ ভিজিট লাগলে বা কোনো প্রশ্ন থাকলে এই ইমেইলে রিপ্লাই করুন অথবা ShebaCare থেকে আবার বুক করুন।\n\nTake care / সুস্থ থাকুন,\nShebaCare Team`,
+      `ShebaCare: How are you feeling now?`,
+      `Hello ${patient},\nWe hope your visit with ${doctor} on ${when} went well. How are you feeling now? If you need a follow-up visit or have any question, just reply to this email or book again from ShebaCare.\n\nTake care,\nShebaCare Team`,
     ],
   };
   const [subject, body] = lines[kind] || lines.completed;
@@ -252,13 +252,13 @@ function AdminDashboard() {
       await navigator.clipboard.writeText(`Subject: ${subject}\n\n${body}`);
       setNotice("Mail template copied. Paste it into your mail app.");
     } catch {
-      setNotice("Copy failed — use the Send Mail button instead.");
+      setNotice("Copy failed — use the Send Email button instead.");
     }
   }
 
   const nav = [
     { label: "Overview", icon: "overview", active: tab === "overview", onClick: () => setTab("overview") },
-    { label: "Ledger / Taka Hisab", icon: "ledger", active: tab === "ledger", badge: ledger.transactions.length || undefined, onClick: () => setTab("ledger") },
+    { label: "Payments Ledger", icon: "ledger", active: tab === "ledger", badge: ledger.transactions.length || undefined, onClick: () => setTab("ledger") },
     { label: "Users", icon: "users", active: tab === "users", badge: users.length, onClick: () => setTab("users") },
     { label: "Doctors", icon: "profile", active: tab === "doctors", badge: doctors.length, onClick: () => setTab("doctors") },
     { label: "Offers", icon: "tag", active: tab === "offers", badge: offers.length, onClick: () => setTab("offers") },
@@ -296,11 +296,11 @@ function AdminDashboard() {
                 <div className="mt-3 flex flex-wrap gap-2">
                   {email && (
                     <a className="btn btn-sm" href={`mailto:${email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`}>
-                      Send Mail
+                      Send Email
                     </a>
                   )}
-                  <button className="btn-outline btn-sm" onClick={() => copyTemplate(kind, a)}>Copy Template</button>
-                  {wa && <a className="btn-outline btn-sm" target="_blank" rel="noreferrer" href={`https://wa.me/${wa}?text=${encodeURIComponent(body)}`}>WhatsApp</a>}
+                  <button className="btn-outline btn-sm" onClick={() => copyTemplate(kind, a)}>Copy Email Template</button>
+                  {wa && <a className="btn-outline btn-sm" target="_blank" rel="noreferrer" href={`https://wa.me/${wa}?text=${encodeURIComponent(body)}`}>Send WhatsApp Message</a>}
                   {phone && <a className="btn-outline btn-sm" href={`tel:${phone}`}>Call {phone}</a>}
                 </div>
               </article>
@@ -313,7 +313,7 @@ function AdminDashboard() {
   return (
     <DashboardShell
       title="Admin Dashboard"
-      subtitle={`Welcome, ${user?.name || ""}. Platform, taka hisab, offers, notices and follow-ups.`}
+      subtitle={`Welcome, ${user?.name || ""}. Platform, payments ledger, offers, notices and follow-ups.`}
       search={query} onSearch={setQuery} searchPlaceholder={`Search ${tab}...`}
       nav={nav}
     >
@@ -354,7 +354,7 @@ function AdminDashboard() {
                 renderMeta={(a) => a.doctor?.user?.name || a.doctor?.name || "Doctor"} />
             </div>
             <QuickActions title="Quick Links" items={[
-              { label: "Ledger / Taka Hisab", onClick: () => setTab("ledger") },
+              { label: "Payments Ledger", onClick: () => setTab("ledger") },
               { label: "Manage Offers", onClick: () => setTab("offers") },
               { label: "Manage Notices", onClick: () => setTab("notices") },
               { label: "Mail Follow-up", onClick: () => setTab("followup") },
@@ -497,7 +497,7 @@ function AdminDashboard() {
               <form onSubmit={saveDoctor} className="card grid gap-4 sm:grid-cols-2 lg:grid-cols-3" noValidate>
                 <h4 className="font-bold text-slate-900 sm:col-span-2 lg:col-span-3">Edit Doctor Profile</h4>
                 <div><label className="label">Specialty *</label><input className="input" value={doctorForm.specialty} onChange={(e) => setDoctorForm({ ...doctorForm, specialty: e.target.value })} /></div>
-                <div><label className="label">Fee (৳) *</label><input type="number" min="1" className="input" value={doctorForm.fee} onChange={(e) => setDoctorForm({ ...doctorForm, fee: e.target.value })} /></div>
+                <div><label className="label">Fee (BDT) *</label><input type="number" min="1" className="input" value={doctorForm.fee} onChange={(e) => setDoctorForm({ ...doctorForm, fee: e.target.value })} /></div>
                 <div><label className="label">Experience (years)</label><input type="number" min="0" className="input" value={doctorForm.experience} onChange={(e) => setDoctorForm({ ...doctorForm, experience: e.target.value })} /></div>
                 <div><label className="label">Location</label><input className="input" value={doctorForm.location} onChange={(e) => setDoctorForm({ ...doctorForm, location: e.target.value })} /></div>
                 <div><label className="label">Available days</label><input className="input" placeholder="Saturday, Sunday" value={doctorForm.availableDays} onChange={(e) => setDoctorForm({ ...doctorForm, availableDays: e.target.value })} /></div>
@@ -532,15 +532,15 @@ function AdminDashboard() {
                           {d.user?.isBlocked && <span className="badge bg-red-100 text-red-700">BLOCKED</span>}
                         </span></td>
                         <td className="px-4 py-3"><span className="flex flex-wrap gap-1.5">
-                          <button className="btn-outline btn-sm" disabled={busyId === d.id} onClick={() => startEditDoctor(d)}>Edit</button>
+                          <button className="btn-outline btn-sm" disabled={busyId === d.id} onClick={() => startEditDoctor(d)}>Edit Doctor</button>
                           <button className={d.isFeatured ? "btn btn-sm" : "btn-outline btn-sm"} disabled={busyId === d.id}
                             onClick={() => act(d.id, () => api(`/api/admin/doctors/${d.id}`, { method: "PATCH", body: { isFeatured: !d.isFeatured } }),
-                              d.isFeatured ? "Removed from featured." : "Doctor featured.")}>{d.isFeatured ? "★ Featured" : "☆ Feature"}</button>
+                              d.isFeatured ? "Removed from featured." : "Doctor featured.")}>{d.isFeatured ? "Remove from Featured" : "Feature Doctor"}</button>
                           <button className={d.isApproved ? "btn btn-sm" : "btn-outline btn-sm"} disabled={busyId === d.id}
                             onClick={() => act(d.id, () => api(`/api/admin/doctors/${d.id}`, { method: "PATCH", body: { isApproved: !d.isApproved } }),
-                              d.isApproved ? "Doctor unapproved (hidden)." : "Doctor approved.")}>{d.isApproved ? "✓ Approved" : "Approve"}</button>
+                              d.isApproved ? "Doctor unapproved (hidden)." : "Doctor approved.")}>{d.isApproved ? "Unapprove Doctor" : "Approve Doctor"}</button>
                           <button className="btn-danger btn-sm" disabled={busyId === d.id}
-                            onClick={() => { if (confirm(`Delete doctor profile of ${d.user?.name || "this doctor"}?`)) act(d.id, () => api(`/api/doctors/${d.id}`, { method: "DELETE" }), "Doctor profile deleted."); }}>Delete</button>
+                            onClick={() => { if (confirm(`Delete doctor profile of ${d.user?.name || "this doctor"}?`)) act(d.id, () => api(`/api/doctors/${d.id}`, { method: "DELETE" }), "Doctor profile deleted."); }}>Delete Doctor</button>
                         </span></td>
                       </tr>
                     ))}
@@ -593,7 +593,7 @@ function AdminDashboard() {
                       <span className={`badge ${o.isActive ? "bg-emerald-100 text-emerald-800" : "bg-slate-100 text-slate-600"}`}>{o.isActive ? "ACTIVE" : "INACTIVE"}</span>
                     </div>
                     <div className="mt-3 flex flex-wrap gap-2">
-                      <button className="btn-outline btn-sm" onClick={() => { setEditingOffer(o.id); setOfferForm({ ...EMPTY_OFFER, ...o }); }}>Edit</button>
+                      <button className="btn-outline btn-sm" onClick={() => { setEditingOffer(o.id); setOfferForm({ ...EMPTY_OFFER, ...o }); }}>Edit Offer</button>
                       <button className="btn-outline btn-sm" disabled={busyId === o.id}
                         onClick={() => act(o.id, () => api(`/api/admin/offers/${o.id}`, { method: "PATCH", body: { title: o.title, description: o.description, code: o.code, discountPercent: o.discountPercent, expiresAt: o.expiresAt, isActive: !o.isActive } }),
                           o.isActive ? "Offer deactivated." : "Offer activated.")}>
@@ -601,7 +601,7 @@ function AdminDashboard() {
                       </button>
                       <button className="btn-danger btn-sm" disabled={busyId === o.id}
                         onClick={() => { if (confirm(`Delete offer ${o.code}?`)) act(o.id, () => api(`/api/admin/offers/${o.id}`, { method: "DELETE" }), "Offer deleted."); }}>
-                        Delete
+                        Delete Offer
                       </button>
                     </div>
                   </article>
@@ -640,7 +640,7 @@ function AdminDashboard() {
                       <span className={`badge ${n.isActive === false ? "bg-slate-100 text-slate-600" : "bg-emerald-100 text-emerald-800"}`}>{n.isActive === false ? "INACTIVE" : "ACTIVE"}</span>
                     </div>
                     <div className="mt-3 flex flex-wrap gap-2">
-                      <button className="btn-outline btn-sm" onClick={() => { setEditingNotice(n.id); setNoticeForm({ title: n.title || "", body: n.body || "", isActive: n.isActive !== false }); }}>Edit</button>
+                      <button className="btn-outline btn-sm" onClick={() => { setEditingNotice(n.id); setNoticeForm({ title: n.title || "", body: n.body || "", isActive: n.isActive !== false }); }}>Edit Notice</button>
                       <button className="btn-outline btn-sm" disabled={busyId === n.id}
                         onClick={() => act(n.id, () => api(`/api/admin/notices/${n.id}`, { method: "PATCH", body: { title: n.title, body: n.body, isActive: n.isActive === false } }),
                           n.isActive === false ? "Notice activated." : "Notice deactivated.")}>
@@ -648,7 +648,7 @@ function AdminDashboard() {
                       </button>
                       <button className="btn-danger btn-sm" disabled={busyId === n.id}
                         onClick={() => { if (confirm("Delete this notice?")) act(n.id, () => api(`/api/admin/notices/${n.id}`, { method: "DELETE" }), "Notice deleted."); }}>
-                        Delete
+                        Delete Notice
                       </button>
                     </div>
                   </article>
@@ -657,7 +657,7 @@ function AdminDashboard() {
           </div>
         ) : tab === "followup" ? (
           <div>
-            <p className="text-sm text-slate-500">Ready-made Bangla + English mail for each patient. “Send Mail” opens your mail app with everything filled in; “Copy Template” copies the same text.</p>
+            <p className="text-sm text-slate-500">Ready-made English mail for each patient. “Send Email” opens your mail app with everything filled in; “Copy Email Template” copies the same text.</p>
             <div className="mt-5">
               {followUpSection("upcoming", "Upcoming Tomorrow", "Reminder mail for patients whose appointment is tomorrow.", followups.upcomingTomorrow)}
               {followUpSection("unpaid", "Unpaid Appointments", "Payment reminder for booked but unpaid appointments.", followups.unpaid)}
@@ -671,7 +671,7 @@ function AdminDashboard() {
             </div>
           )
         ) : tab === "payments" ? (
-          payments.filter(match).length === 0 ? <Empty title={q ? "No matching payments" : "No payments yet"} hint="Completed Stripe payments will appear here. See Ledger / Taka Hisab for full hisab." /> : (
+          payments.filter(match).length === 0 ? <Empty title={q ? "No matching payments" : "No payments yet"} hint="Completed Stripe payments will appear here. See Payments Ledger for full ledger." /> : (
             <div className="card overflow-x-auto !p-0">
               <table className="w-full min-w-[640px] text-left text-sm">
                 <thead className="bg-brand-50 text-brand-800">
@@ -714,7 +714,7 @@ function AdminDashboard() {
                       <p className="font-bold text-slate-900">{m.name} <span className="text-xs font-normal text-slate-400">{formatDate(m.createdAt)}</span></p>
                       <p className="text-slate-500">{m.email}{m.phone && <> · {m.phone}</>}</p>
                       <p className="mt-2 text-slate-600">{m.message}</p>
-                      {m.email && <a className="btn-outline btn-sm mt-3" href={`mailto:${m.email}?subject=${encodeURIComponent("Re: Your message to ShebaCare")}`}>Reply by Mail</a>}
+                      {m.email && <a className="btn-outline btn-sm mt-3" href={`mailto:${m.email}?subject=${encodeURIComponent("Re: Your message to ShebaCare")}`}>Reply by Email</a>}
                     </article>
                   ))}
               </div>

@@ -90,7 +90,7 @@ export default function DashboardShell({ title, subtitle, nav = [], action, sear
         <div className="space-y-3 border-t border-white/15 px-4 py-4">
           {userBox}
           <button onClick={onLogout} className="flex w-full items-center justify-center gap-2 rounded-xl bg-white/10 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-white/20">
-            <Icon name="logout" className="h-4 w-4" /> Logout
+            <Icon name="logout" className="h-4 w-4" /> Log Out
           </button>
         </div>
       </aside>
@@ -100,7 +100,7 @@ export default function DashboardShell({ title, subtitle, nav = [], action, sear
         <div className="flex items-center justify-between gap-3 px-4 pt-4">
           {logo}
           <button onClick={onLogout} className="flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1.5 text-xs font-semibold text-white">
-            <Icon name="logout" className="h-3.5 w-3.5" /> Logout
+            <Icon name="logout" className="h-3.5 w-3.5" /> Log Out
           </button>
         </div>
         <div className="px-4 pt-3">{userBox}</div>

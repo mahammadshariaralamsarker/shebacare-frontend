@@ -137,14 +137,14 @@ export default function DoctorDetailsPage() {
               <p className="font-medium text-brand-700">{doctor.specialty}</p>
               {doctor.user?.email && <p className="text-sm text-slate-500">{doctor.user.email}</p>}
             </div>
-            <span className="ml-auto rounded-lg bg-brand-50 px-3 py-2 font-bold text-brand-700">৳{doctor.fee ?? "-"}</span>
+            <span className="ml-auto rounded-lg bg-brand-50 px-3 py-2 font-bold text-brand-700">BDT {doctor.fee ?? "-"}</span>
           </div>
           {doctor.bio && <p className="mt-5 leading-relaxed text-slate-600">{doctor.bio}</p>}
           <dl className="mt-6 grid gap-3 text-sm sm:grid-cols-2">
             {doctor.experience != null && <div className="rounded-xl bg-slate-50 p-3"><dt className="text-slate-500">Experience</dt><dd className="font-semibold">{doctor.experience} years</dd></div>}
             {doctor.location && <div className="rounded-xl bg-slate-50 p-3"><dt className="text-slate-500">Location</dt><dd className="font-semibold">{doctor.location}</dd></div>}
             {days && <div className="rounded-xl bg-slate-50 p-3"><dt className="text-slate-500">Available days</dt><dd className="font-semibold">{days}</dd></div>}
-            <div className="rounded-xl bg-slate-50 p-3"><dt className="text-slate-500">Consultation fee</dt><dd className="font-semibold">৳{doctor.fee ?? "-"}</dd></div>
+            <div className="rounded-xl bg-slate-50 p-3"><dt className="text-slate-500">Consultation fee</dt><dd className="font-semibold">BDT {doctor.fee ?? "-"}</dd></div>
           </dl>
         </section>
 
@@ -210,7 +210,7 @@ export default function DoctorDetailsPage() {
                 <input id="promo" className="input flex-1 uppercase" placeholder="e.g. SHEBA20" value={promoCode}
                   onChange={(e) => { setPromoCode(e.target.value); setPromo(null); setPromoMsg(""); }} />
                 <button type="button" className="btn-outline shrink-0" disabled={promoBusy} onClick={applyPromo}>
-                  {promoBusy ? "Checking..." : "Apply"}
+                  {promoBusy ? "Checking..." : "Apply Promo Code"}
                 </button>
               </div>
               {promoMsg && <p className={`mt-2 rounded-lg px-3 py-2 text-sm ${promo ? "bg-emerald-50 text-emerald-700" : "bg-red-50 text-red-700"}`}>{promoMsg}</p>}
@@ -222,7 +222,7 @@ export default function DoctorDetailsPage() {
             </dl>
             {formError && <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{formError}</p>}
             <button type="submit" className="btn w-full" disabled={submitting || authLoading}>
-              {submitting ? "Booking..." : user ? "Confirm Booking" : "Login to Book"}
+              {submitting ? "Booking..." : user ? "Confirm Booking" : "Log In to Book"}
             </button>
             {!authLoading && !user && (
               <p className="text-center text-sm text-slate-500">

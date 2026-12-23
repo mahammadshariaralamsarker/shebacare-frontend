@@ -96,7 +96,7 @@ function DoctorsListing() {
             </p>
           </div>
           {hasFilters && (
-            <button onClick={clearFilters} className="btn-outline btn-sm">Clear filters ✕</button>
+            <button onClick={clearFilters} className="btn-outline btn-sm">Clear Filters ✕</button>
           )}
         </div>
 
@@ -132,7 +132,7 @@ function DoctorsListing() {
                 <Empty title="No doctors found" hint="Try a different search or specialty, or clear the filters to see every doctor." />
                 {hasFilters && (
                   <div className="mt-4 text-center">
-                    <button onClick={clearFilters} className="btn-outline btn-sm">Clear filters</button>
+                    <button onClick={clearFilters} className="btn-outline btn-sm">Clear Filters</button>
                   </div>
                 )}
               </div>
@@ -142,9 +142,9 @@ function DoctorsListing() {
 
         {!loading && !error && meta.totalPages > 1 && (
           <div className="mt-8 flex items-center justify-center gap-3">
-            <button className="btn-outline btn-sm" disabled={page <= 1} onClick={() => setPage(page - 1)}>Previous</button>
+            <button className="btn-outline btn-sm" disabled={page <= 1} onClick={() => setPage(page - 1)}>Previous Page</button>
             <span className="text-sm text-slate-600">Page {page} of {meta.totalPages}</span>
-            <button className="btn-outline btn-sm" disabled={page >= meta.totalPages} onClick={() => setPage(page + 1)}>Next</button>
+            <button className="btn-outline btn-sm" disabled={page >= meta.totalPages} onClick={() => setPage(page + 1)}>Next Page</button>
           </div>
         )}
       </section>

@@ -16,7 +16,7 @@ export default function DoctorCard({ doctor }) {
           <p className="text-sm font-medium text-brand-700">{doctor.specialty || "General"}</p>
         </div>
         <span className="ml-auto shrink-0 rounded-lg bg-slate-50 px-2 py-1 text-sm font-bold text-slate-800">
-          ৳{doctor.fee ?? "-"}
+          BDT {doctor.fee ?? "-"}
         </span>
       </div>
 

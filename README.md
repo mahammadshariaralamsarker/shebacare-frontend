@@ -13,7 +13,7 @@ declines — with every step visible in a dashboard.
 | --- | --- |
 | **Patient** | Browse/search doctors, book a slot with a promo code, pay online (Stripe sandbox), cancel/delete own appointments, see payment status and full payment history |
 | **Doctor** | Create/edit/delete own public profile, approve / complete / cancel appointment requests, see earnings summary (total, this month, recent transactions) |
-| **Admin** | Overview stats + appointments by status, Ledger / Taka Hisab (income today/month/total, refunded, pending, per-doctor earnings, searchable/filterable transactions, refund-status control), users (role + block/unblock), doctors (feature/approve), offers & notices CRUD, mail follow-up (tomorrow / unpaid / completed, Bangla+English templates), appointments, payments, newsletter + contact inbox |
+| **Admin** | Overview stats + appointments by status, Payments Ledger (income today/month/total, refunded, pending, per-doctor earnings, searchable/filterable transactions, refund-status control), users (role + block/unblock), doctors (feature/approve), offers & notices CRUD, mail follow-up (tomorrow / unpaid / completed, English templates), appointments, payments, newsletter + contact inbox |
 
 After login each role lands on its own dashboard (`/dashboard`,
 `/dashboard/doctor`, `/dashboard/admin`) with its own menu and data.
@@ -44,9 +44,9 @@ After login each role lands on its own dashboard (`/dashboard`,
 - Patient **Payment History** (total paid, total discount saved, transaction
   table) and doctor **Earnings** (total, this month, paid count, recent
   transactions) from the role-scoped `GET /api/payments/my`
-- Admin **Ledger / Taka Hisab** with per-doctor earnings and refund control,
+- Admin **Payments Ledger** with per-doctor earnings and refund control,
   **offers/notices CRUD**, **doctor feature/approve toggles**, and
-  **mail follow-up** lists with one-click `mailto:` (prefilled Bangla+English
+  **mail follow-up** lists with one-click `mailto:` (prefilled English
   subject/body), copy-template and WhatsApp/call shortcuts
 - Responsive layout (mobile / tablet / desktop) with loading, empty and
   error states on every data page

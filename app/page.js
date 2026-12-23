@@ -212,7 +212,7 @@ export default function HomePage() {
           ) : noticesError ? (
             <p className="text-sm text-amber-900">
               Notices could not be loaded.{" "}
-              <button onClick={loadNotices} className="font-semibold underline">Try again</button>
+              <button onClick={loadNotices} className="font-semibold underline">Retry</button>
             </p>
           ) : notices.length === 0 ? (
             <p className="text-sm text-amber-900">No notices right now.</p>
@@ -317,7 +317,7 @@ export default function HomePage() {
           </div>
         </div>
         {specialty && (
-          <button onClick={() => { setSpecialty(""); setPage(1); }} className="btn-outline btn-sm mt-4">Clear filter: {specialty} ✕</button>
+          <button onClick={() => { setSpecialty(""); setPage(1); }} className="btn-outline btn-sm mt-4">Clear Filter: {specialty} ✕</button>
         )}
         <div className="mt-6">
           {loading ? <Loading text="Loading doctors..." />
@@ -327,9 +327,9 @@ export default function HomePage() {
         </div>
         {!loading && !error && meta.totalPages > 1 && (
           <div className="mt-8 flex items-center justify-center gap-3">
-            <button className="btn-outline btn-sm" disabled={page <= 1} onClick={() => setPage(page - 1)}>Previous</button>
+            <button className="btn-outline btn-sm" disabled={page <= 1} onClick={() => setPage(page - 1)}>Previous Page</button>
             <span className="text-sm text-slate-600">Page {page} of {meta.totalPages}</span>
-            <button className="btn-outline btn-sm" disabled={page >= meta.totalPages} onClick={() => setPage(page + 1)}>Next</button>
+            <button className="btn-outline btn-sm" disabled={page >= meta.totalPages} onClick={() => setPage(page + 1)}>Next Page</button>
           </div>
         )}
         <div className="mt-8 text-center">
@@ -453,7 +453,7 @@ export default function HomePage() {
           <form onSubmit={subscribeNewsletter} className="mx-auto mt-5 flex max-w-md flex-col gap-2 sm:flex-row" noValidate>
             <input type="email" className="input flex-1" placeholder="Your email address" aria-label="Email address"
               value={newsletterEmail} onChange={(e) => setNewsletterEmail(e.target.value)} />
-            <button type="submit" className="btn shrink-0" disabled={newsletterBusy}>{newsletterBusy ? "Subscribing..." : "Subscribe"}</button>
+            <button type="submit" className="btn shrink-0" disabled={newsletterBusy}>{newsletterBusy ? "Subscribing..." : "Subscribe to Updates"}</button>
           </form>
           {newsletterMsg && <p className="mt-3 rounded-lg bg-brand-50 px-3 py-2 text-sm text-brand-700">{newsletterMsg}</p>}
         </div>

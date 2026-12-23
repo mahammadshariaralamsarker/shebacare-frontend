@@ -15,7 +15,7 @@ const VALUES = [
 const PANELS = [
   ["Patient Panel", "Book appointments, apply promo codes, pay online, see payment history and track every visit's status."],
   ["Doctor Panel", "Manage your public profile, approve or complete appointment requests, and see your earnings summary."],
-  ["Admin Panel", "Manage users and doctors, publish offers and notices, follow up patients by mail, and keep the full taka hisab (ledger)."],
+  ["Admin Panel", "Manage users and doctors, publish offers and notices, follow up patients by mail, and keep the full payments ledger."],
 ];
 
 export default function AboutPage() {

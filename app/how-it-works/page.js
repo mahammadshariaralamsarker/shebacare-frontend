@@ -79,7 +79,7 @@ export default function HowItWorksPage() {
         {statsError && (
           <p className="container-x pb-6 text-center text-sm text-slate-500">
             Live numbers are unavailable right now.{" "}
-            <button onClick={loadStats} className="font-semibold text-brand-700 hover:underline">Try again</button>
+            <button onClick={loadStats} className="font-semibold text-brand-700 hover:underline">Retry</button>
           </p>
         )}
       </section>
