@@ -60,6 +60,17 @@ function LoginForm() {
           <span className="h-px flex-1 bg-slate-200" /> OR <span className="h-px flex-1 bg-slate-200" />
         </div>
         <GoogleButton onDone={go} />
+        <div className="mt-6 rounded-lg bg-slate-50 p-4">
+          <p className="text-xs font-semibold text-slate-500">DEMO LOGIN (ONE CLICK)</p>
+          <div className="mt-3 grid grid-cols-3 gap-2">
+            {[["Admin","admin@sheba.test","Admin123!"],["Doctor","doctor@sheba.test","Doctor123!"],["Patient","patient@sheba.test","Patient123!"]].map(([label,em,pw]) => (
+              <button key={label} type="button" disabled={submitting} className="btn-ghost text-sm"
+                onClick={async () => { setSubmitting(true); setError(""); try { go(await login(em, pw)); } catch (err) { setError(err.message); } finally { setSubmitting(false); } }}>
+                {label}
+              </button>
+            ))}
+          </div>
+        </div>
         <p className="mt-6 text-center text-sm text-slate-500">
           New to ShebaCare? <Link href="/register" className="font-semibold text-brand-700 hover:underline">Create an account</Link>
         </p>
