@@ -88,6 +88,9 @@ export default function DashboardShell({ title, subtitle, nav = [], action, sear
           {nav.map((item) => <NavItem key={item.label} item={item} />)}
         </nav>
         <div className="space-y-3 border-t border-white/15 px-4 py-4">
+          <Link href="/" className="flex w-full items-center justify-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold text-emerald-100 transition hover:bg-white/10 hover:text-white">
+            ← Back to Website
+          </Link>
           {userBox}
           <button onClick={onLogout} className="flex w-full items-center justify-center gap-2 rounded-xl bg-white/10 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-white/20">
             <Icon name="logout" className="h-4 w-4" /> Log Out
@@ -105,6 +108,7 @@ export default function DashboardShell({ title, subtitle, nav = [], action, sear
         </div>
         <div className="px-4 pt-3">{userBox}</div>
         <nav className="flex gap-2 overflow-x-auto px-4 py-3 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          <Link href="/" className="flex shrink-0 items-center gap-2 rounded-full bg-white/10 px-3.5 py-2 text-sm font-semibold text-emerald-50">← Back to Website</Link>
           {nav.map((item) => <NavItem key={item.label} item={item} mobile />)}
         </nav>
       </div>

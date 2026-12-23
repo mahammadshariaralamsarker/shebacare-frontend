@@ -21,20 +21,12 @@ export default function Navbar() {
     { href: "/about", label: "About" },
     { href: "/contact", label: "Contact" },
   ];
-  const accountLinks = user ? (user.role === "DOCTOR" ? [
-    { href: "/dashboard/doctor?tab=overview", label: "Doctor Dashboard" },
-    { href: "/dashboard/doctor?tab=requests", label: "Appointments" },
-    { href: "/dashboard/doctor?tab=patients", label: "My Patients" },
-    { href: "/dashboard/doctor?tab=earnings", label: "Earnings" },
-    { href: "/dashboard/doctor?tab=settings", label: "Profile & Settings" },
-  ] : [
-    { href: "/my-appointments", label: "My Appointments" },
-    { href: "/my-payments", label: "My Payments" },
-    { href: "/profile", label: "Profile" },
-    { href: "/change-password", label: "Change Password" },
-    ...(user.role === "ADMIN" ? [{ href: "/dashboard/admin", label: "Admin Panel" }] : []),
-  ]) : [];
+  const accountLinks = !user ? [] :
+    user.role === "DOCTOR" ? [{ href: "/dashboard/doctor", label: "Doctor Dashboard" }] :
+    user.role === "ADMIN" ? [{ href: "/dashboard/admin", label: "Admin Dashboard" }] :
+    [{ href: "/my-appointments", label: "My Appointments" }];
   if (user?.role === "PATIENT") links.push({ href: "/my-appointments", label: "My Appointments" });
+  if (pathname?.startsWith("/dashboard")) return null;
 
   function onLogout() {
     logout();
