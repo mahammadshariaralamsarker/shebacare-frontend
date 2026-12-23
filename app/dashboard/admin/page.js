@@ -297,7 +297,7 @@ function AdminDashboard() {
                     </p>
                     <p className="text-sm text-slate-500">{email || "No email on file"}{phone && <> · {phone}</>}</p>
                   </div>
-                  <div className="flex gap-1.5"><StatusBadge value={a.status} /><StatusBadge value={a.paymentStatus} /></div>
+                  <div className="flex gap-1.5"><StatusBadge value={String(a.status||"").toUpperCase()==="PAID"?"CONFIRMED":a.status} />{String(a.paymentStatus||"").toUpperCase()!==String(a.status||"").toUpperCase()&&<StatusBadge value={a.paymentStatus} />}{String(a.status||"").toUpperCase()==="PAID"&&<StatusBadge value="PAID" />}</div>
                 </div>
                 <div className="mt-3 flex flex-wrap gap-2">
                   {email && (

@@ -49,9 +49,12 @@ function MyAppointments() {
   const statusOf = (a) => String(a?.status || "").toUpperCase();
   const q = query.trim().toLowerCase();
   const visible = appointments.filter((a) =>
-    (filter === "ALL" || statusOf(a) === filter) &&
+    (filter === "ALL" || statusOf(a) === filter || (filter === "APPROVED" && statusOf(a) === "PAID")) &&
     (!q || JSON.stringify(a).toLowerCase().includes(q)));
-  const upcoming = appointments.filter((a) => ["PENDING", "APPROVED", "CONFIRMED"].includes(statusOf(a))).length;
+  const today = new Date(); today.setHours(0, 0, 0, 0);
+  const upcoming = appointments.filter((a) =>
+    ["PENDING", "PAID", "APPROVED", "CONFIRMED"].includes(statusOf(a)) &&
+    (!a.date || new Date(a.date) >= today)).length;
   const unpaid = appointments.filter((a) => String(a.paymentStatus).toUpperCase() !== "PAID" && !["CANCELLED", "COMPLETED"].includes(statusOf(a)));
 
   return (
@@ -64,7 +67,7 @@ function MyAppointments() {
             <h2 className="mb-3 text-lg font-bold text-slate-900">Overview</h2>
             <OverviewCards items={[
               { label: "Total Appointments", value: appointments.length },
-              { label: "Upcoming", value: upcoming, hint: "Pending / approved" },
+              { label: "Upcoming", value: upcoming, hint: "Pending / confirmed" },
               { label: "Completed", value: appointments.filter((a) => statusOf(a) === "COMPLETED").length },
               { label: "Unpaid", value: unpaid.length, hint: unpaid.length ? formatMoney(unpaid.reduce((s, a) => s + (Number(a.amount ?? a.doctor?.fee) || 0), 0)) + " due" : "Nothing due" },
             ]} />
@@ -82,7 +85,7 @@ function MyAppointments() {
               {visible.length === 0
                 ? <Empty title="No appointments found" hint="Find a doctor and book your first slot." />
                 : (
-                  <div className="grid gap-4 md:grid-cols-2">
+                  <div className="grid gap-4 lg:grid-cols-2">
                     {visible.map((a) => {
                       const status = statusOf(a);
                       const paid = String(a.paymentStatus || "").toUpperCase() === "PAID";

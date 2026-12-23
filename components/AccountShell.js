@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import PrivateRoute from "./PrivateRoute";
 import { useAuth } from "@/lib/auth";
 
@@ -14,9 +14,8 @@ const TABS = [
 ];
 
 export default function AccountShell({ title, subtitle, children }) {
-  const { user, logout } = useAuth();
+  const { user } = useAuth();
   const pathname = usePathname();
-  const router = useRouter();
   return (
     <PrivateRoute>
       <div className="container-x py-8">
@@ -31,11 +30,6 @@ export default function AccountShell({ title, subtitle, children }) {
               {t.label}
             </Link>
           ))}
-          <Link href="/doctors" className="whitespace-nowrap rounded-full border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:border-brand-500 hover:text-brand-700">Book Appointment</Link>
-          <button onClick={() => { logout(); router.push("/"); }}
-            className="whitespace-nowrap rounded-full border border-red-200 bg-white px-4 py-2 text-sm font-semibold text-red-600 hover:bg-red-50">
-            Log Out
-          </button>
         </div>
         <div className="mt-6">{children}</div>
       </div>

@@ -19,8 +19,9 @@ export default function AppointmentCard({ appt, showPatient = false, actions }) 
   // Payment fields are optional (older appointments may not have them).
   const refund = appt.refundStatus && String(appt.refundStatus).toUpperCase() !== "NONE"
     ? String(appt.refundStatus).toUpperCase() : null;
+  const isPaid = String(appt.paymentStatus || "").toUpperCase() === "PAID";
   const payment = [
-    ["Amount paid / payable", appt.amount != null ? formatMoney(appt.amount) : null],
+    [isPaid ? "Amount paid" : "Amount payable", appt.amount != null ? formatMoney(appt.amount) : null],
     ["Discount", appt.discount ? `−${formatMoney(appt.discount)}` : null],
     ["Promo code", appt.promoCode],
     ["Payment method", appt.paymentMethod],
@@ -29,7 +30,7 @@ export default function AppointmentCard({ appt, showPatient = false, actions }) 
   ].filter(([, v]) => v);
 
   return (
-    <article className="card rounded-2xl !p-4 shadow-md">
+    <article className="card h-full w-full rounded-2xl !p-5 shadow-md">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
           <h3 className="font-bold text-slate-900">{doctorName}</h3>
@@ -39,15 +40,21 @@ export default function AppointmentCard({ appt, showPatient = false, actions }) 
           )}
         </div>
         <div className="flex flex-wrap gap-1.5">
-          <StatusBadge value={appt.status} />
-          <StatusBadge value={appt.paymentStatus} />
+          {/* status can be PAID after Stripe verify; don't show it twice */}
+          <StatusBadge value={String(appt.status || "").toUpperCase() === "PAID" ? "CONFIRMED" : appt.status} />
+          {String(appt.paymentStatus || "").toUpperCase() !== String(appt.status || "").toUpperCase() && (
+            <StatusBadge value={appt.paymentStatus} />
+          )}
+          {String(appt.status || "").toUpperCase() === "PAID" && <StatusBadge value="PAID" />}
           {refund && <StatusBadge value={refund} />}
         </div>
       </div>
       <p className="mt-2 text-sm font-medium text-slate-600">
         {formatDate(appt.date)} · {appt.timeSlot}
-        {appt.doctor?.fee != null && <> · Fee {formatMoney(appt.doctor.fee)}</>}
-        {appt.amount != null && <> · Amount {formatMoney(appt.amount)}</>}
+        {appt.doctor?.fee != null && appt.amount == null && <> · Fee {formatMoney(appt.doctor.fee)}</>}
+        {appt.doctor?.fee != null && appt.amount != null && Number(appt.amount) !== Number(appt.doctor.fee) && (
+          <> · Fee {formatMoney(appt.doctor.fee)} → Payable {formatMoney(appt.amount)}</>
+        )}
       </p>
       {details.length > 0 && (
         <dl className="mt-3 grid gap-2 rounded-xl bg-slate-50 p-3 text-sm sm:grid-cols-2">
