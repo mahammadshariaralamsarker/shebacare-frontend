@@ -4,7 +4,7 @@ import PrivateRoute from "@/components/PrivateRoute";
 import AppointmentCard from "@/components/AppointmentCard";
 import DashboardShell from "@/components/DashboardShell";
 import { Empty, ErrorBox, Loading, StatusBadge, formatDate, formatMoney } from "@/components/ui";
-import { BarChart, OverviewCards, QuickActions, RecentAppointments, statusRows } from "@/components/Overview";
+import { OverviewCards, RecentAppointments } from "@/components/Overview";
 import { api, asList, unwrap } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 
@@ -177,14 +177,10 @@ function DoctorDashboard() {
   const upcoming = [...(fromToday.length ? fromToday : active)]
     .sort((a, b) => apptTime(a) - apptTime(b)).slice(0, 5)
     .map((a) => ({ ...a, title: a.patientName || a.patient?.name || "Patient" }));
-  const recentRequests = [...appointments]
-    .sort((a, b) => new Date(b.createdAt || b.date || 0) - new Date(a.createdAt || a.date || 0))
-    .slice(0, 5)
-    .map((a) => ({ ...a, title: a.patientName || a.patient?.name || "Patient" }));
 
   const q = query.trim().toLowerCase();
   const visible = q ? appointments.filter((a) => JSON.stringify(a).toLowerCase().includes(q)) : appointments;
-  const go = (id) => { setSection(id); document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" }); };
+  const go = (id) => { setSection(id); setNotice(""); window.scrollTo({ top: 0 }); };
 
   // Colleagues: relevant (same specialty) first, then featured; always include
   // my own profile even if it is not approved/listed yet.
@@ -209,13 +205,16 @@ function DoctorDashboard() {
       search={query} onSearch={setQuery} searchPlaceholder="Search requests..."
       nav={[
         { label: "Overview", icon: "overview", active: section === "overview", onClick: () => go("overview") },
-        { label: "Appointment Requests", icon: "calendar", active: section === "requests", badge: appointments.length, onClick: () => go("requests") },
+        { label: "Appointments", icon: "calendar", active: section === "requests", badge: countBy("PENDING") || undefined, onClick: () => go("requests") },
+        { label: "Schedule / Profile", icon: "profile", active: section === "profile", onClick: () => go("profile") },
         { label: "Earnings", icon: "ledger", active: section === "earnings", onClick: () => go("earnings") },
-        { label: "My Profile", icon: "profile", active: section === "profile", onClick: () => go("profile") },
         { label: "Doctors / Colleagues", icon: "users", active: section === "colleagues", badge: allColleagues.length || undefined, onClick: () => go("colleagues") },
+        { label: "Settings", icon: "bell", active: section === "settings", onClick: () => go("settings") },
       ]}
+
     >
-      <section id="overview" className="scroll-mt-24">
+      {section === "overview" && (
+      <section id="overview">
         <h2 className="text-xl font-bold text-slate-900">Hello{user?.name ? `, ${user.name}` : ""} 👋</h2>
         <p className="mt-0.5 text-sm text-slate-500">Your requests, upcoming visits and earnings at a glance.</p>
         {loading ? <Loading text="Loading your overview..." />
@@ -229,31 +228,18 @@ function DoctorDashboard() {
                 { label: "Completed", value: countBy("COMPLETED") },
                 { label: "Total Earnings", value: formatMoney(totalEarnings), hint: `${formatMoney(monthEarnings)} this month` },
               ]} />
-              <div className="grid items-start gap-6 lg:grid-cols-2">
-                <BarChart title="Appointments by Status" rows={statusRows(appointments)}
-                  emptyText="No appointment requests yet — new patient bookings will appear here." />
-                <QuickActions items={[
-                  { label: "Appointment Requests", onClick: () => go("requests") },
-                  { label: "My Profile", onClick: () => go("profile") },
-                  { label: "Earnings", onClick: () => go("earnings") },
-                  { label: "Doctors / Colleagues", onClick: () => go("colleagues") },
-                ]} />
-              </div>
-              <div className="grid items-start gap-6 lg:grid-cols-2">
-                <RecentAppointments title="Today's / Upcoming Appointments" items={upcoming}
-                  emptyText="Nothing scheduled from today. Approved bookings will appear here."
-                  renderMeta={(a) => a.reason || a.patient?.email || ""} />
-                <RecentAppointments title="Recent Requests" items={recentRequests}
-                  emptyText="No requests yet."
-                  renderMeta={(a) => a.reason || a.patient?.email || ""} />
-              </div>
+              <RecentAppointments title="Today's / Upcoming Appointments" items={upcoming}
+                emptyText="Nothing scheduled from today. Approved bookings will appear here."
+                renderMeta={(a) => a.reason || a.patient?.email || ""} />
+              <button className="btn" onClick={() => go("requests")}>View All Appointments</button>
             </div>
           )}
       </section>
+      )}
       {notice && <p className="mt-4 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-800">{notice}</p>}
 
-      <div className="mt-8 grid items-start gap-6 lg:grid-cols-5">
-        <section id="requests" className="scroll-mt-24 lg:col-span-3">
+      {section === "requests" && (
+        <section id="requests">
           <h2 className="text-lg font-bold text-slate-900">Appointment Requests</h2>
           <div className="mt-4 space-y-4">
             {loading ? <Loading text="Loading appointments..." />
@@ -279,8 +265,10 @@ function DoctorDashboard() {
               })}
           </div>
         </section>
+      )}
 
-        <section id="profile" className="card scroll-mt-24 rounded-2xl shadow-md lg:col-span-2">
+      {section === "profile" && (
+        <section id="profile" className="card mx-auto max-w-2xl rounded-2xl shadow-md">
           <h2 className="text-lg font-bold text-slate-900">{profile ? "Edit My Doctor Profile" : "Create My Doctor Profile"}</h2>
           <p className="mt-1 text-sm text-slate-500">This is what patients see on the Doctors page.</p>
           <form onSubmit={saveProfile} className="mt-4 space-y-4" noValidate>
@@ -327,10 +315,11 @@ function DoctorDashboard() {
             )}
           </form>
         </section>
-      </div>
+      )}
 
-      <section id="colleagues" className="scroll-mt-24">
-        <div className="mt-10 flex flex-wrap items-end justify-between gap-3">
+      {section === "colleagues" && (
+      <section id="colleagues">
+        <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
             <h2 className="text-lg font-bold text-slate-900">Doctors / Colleagues</h2>
             <p className="text-sm text-slate-500">Search other doctors on ShebaCare — including yourself. {profile?.specialty ? `Relevant ${profile.specialty} doctors are shown first.` : ""}</p>
@@ -374,9 +363,11 @@ function DoctorDashboard() {
             )}
         </div>
       </section>
+      )}
 
-      <section id="earnings" className="scroll-mt-24">
-        <h2 className="mt-10 text-lg font-bold text-slate-900">Earnings Summary</h2>
+      {section === "earnings" && (
+      <section id="earnings">
+        <h2 className="text-lg font-bold text-slate-900">Earnings Summary</h2>
         <div className="mt-4 grid grid-cols-2 gap-4 md:grid-cols-3">
           <div className="card !p-4"><p className="text-2xl font-bold text-brand-700">{formatMoney(totalEarnings)}</p>
             <p className="mt-0.5 text-xs font-medium uppercase tracking-wide text-slate-500">Total Earnings</p></div>
@@ -410,6 +401,24 @@ function DoctorDashboard() {
             )}
         </div>
       </section>
+      )}
+
+      {section === "settings" && (
+        <section id="settings" className="card mx-auto max-w-2xl rounded-2xl shadow-md">
+          <h2 className="text-lg font-bold text-slate-900">Settings</h2>
+          <p className="mt-1 text-sm text-slate-500">Your account and security options.</p>
+          <dl className="mt-4 space-y-2 text-sm">
+            <div className="flex justify-between border-b border-slate-100 pb-2"><dt className="text-slate-500">Name</dt><dd className="font-medium">{user?.name || "-"}</dd></div>
+            <div className="flex justify-between border-b border-slate-100 pb-2"><dt className="text-slate-500">Email</dt><dd className="font-medium">{user?.email || "-"}</dd></div>
+            <div className="flex justify-between border-b border-slate-100 pb-2"><dt className="text-slate-500">Role</dt><dd className="font-medium">{user?.role || "DOCTOR"}</dd></div>
+          </dl>
+          <div className="mt-5 flex flex-wrap gap-3">
+            <a className="btn" href="/change-password">Change Password</a>
+            <a className="btn-outline" href="/profile">Account Profile</a>
+            <button className="btn-outline" onClick={() => go("profile")}>Schedule / Doctor Profile</button>
+          </div>
+        </section>
+      )}
     </DashboardShell>
   );
 }
