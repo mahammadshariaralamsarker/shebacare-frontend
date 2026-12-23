@@ -1,6 +1,7 @@
 "use client";
 import { useState } from "react";
 import Link from "next/link";
+import { prefetchPublic } from "@/lib/api";
 import { usePathname, useRouter } from "next/navigation";
 import { useAuth } from "@/lib/auth";
 
@@ -48,7 +49,7 @@ export default function Navbar() {
         </Link>
 
         <nav className="hidden items-center gap-0.5 lg:flex">
-          {links.map((l) => <Link key={l.href + l.label} href={l.href} className={linkCls(l.href)}>{l.label}</Link>)}
+          {links.map((l) => <Link key={l.href + l.label} href={l.href} onMouseEnter={prefetchPublic} onFocus={prefetchPublic} className={linkCls(l.href)}>{l.label}</Link>)}
         </nav>
 
         <div className="hidden items-center gap-2 lg:flex">
@@ -89,7 +90,7 @@ export default function Navbar() {
         <div className="border-t border-slate-100 bg-white px-4 py-3 lg:hidden">
           <div className="flex flex-col gap-1">
             {links.map((l) => (
-              <Link key={l.href + l.label} href={l.href} className={linkCls(l.href)} onClick={() => setOpen(false)}>{l.label}</Link>
+              <Link key={l.href + l.label} href={l.href} onMouseEnter={prefetchPublic} onFocus={prefetchPublic} className={linkCls(l.href)} onClick={() => setOpen(false)}>{l.label}</Link>
             ))}
             {user ? (
               <>

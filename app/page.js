@@ -1,5 +1,5 @@
 "use client";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { api, asList, asMeta, unwrap } from "@/lib/api";
@@ -163,7 +163,8 @@ export default function HomePage() {
     } catch (e) { setError(e.message); } finally { setLoading(false); }
   }, [search, specialty, sort, page]);
 
-  useEffect(() => { const t = setTimeout(load, 350); return () => clearTimeout(t); }, [load]);
+  const firstLoad = useRef(true);
+  useEffect(() => { if (firstLoad.current) { firstLoad.current = false; load(); return; } const t = setTimeout(load, 300); return () => clearTimeout(t); }, [load]);
   function change(setter) { return (e) => { setter(e.target.value); setPage(1); }; }
   function submitHeroSearch(e) {
     e.preventDefault();

@@ -3,9 +3,21 @@
 
 export function Loading({ text = "Loading..." }) {
   return (
-    <div className="flex items-center justify-center gap-3 py-16 text-slate-500">
-      <span className="h-6 w-6 animate-spin rounded-full border-2 border-brand-500 border-t-transparent" />
-      <span className="text-sm">{text}</span>
+    <div aria-busy="true" aria-label={text} className="py-6">
+      <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
+        {[0, 1, 2, 3, 4, 5].map((i) => (
+          <div key={i} className="animate-pulse rounded-2xl border border-slate-200 bg-white p-5">
+            <div className="flex items-center gap-3">
+              <div className="h-12 w-12 shrink-0 rounded-full bg-slate-200" />
+              <div className="min-w-0 flex-1"><div className="h-4 w-2/3 rounded bg-slate-200" /><div className="mt-2 h-3 w-1/3 rounded bg-slate-100" /></div>
+            </div>
+            <div className="mt-4 h-3 w-full rounded bg-slate-100" />
+            <div className="mt-2 h-3 w-4/5 rounded bg-slate-100" />
+            <div className="mt-5 h-9 w-full rounded-xl bg-slate-200" />
+          </div>
+        ))}
+      </div>
+      <p className="mt-4 text-center text-sm text-slate-500">{text}</p>
     </div>
   );
 }
