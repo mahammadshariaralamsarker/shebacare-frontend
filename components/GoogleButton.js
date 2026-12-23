@@ -30,8 +30,12 @@ export default function GoogleButton({ onDone, highlight = false }) {
         },
       });
       if (ref.current) {
+        // locale "en" forces English button text ("Continue with Google")
+        // regardless of the visitor's Google account language.
+        const width = Math.max(240, Math.min(400, ref.current.parentElement?.clientWidth || 360));
         window.google?.accounts.id.renderButton(ref.current, {
-          theme: "filled_blue", size: "large", width: 360, text: "continue_with",
+          theme: "outline", size: "large", width, text: "continue_with",
+          shape: "rectangular", logo_alignment: "center", locale: "en",
         });
       }
     };
@@ -48,7 +52,7 @@ export default function GoogleButton({ onDone, highlight = false }) {
     );
   }
   return (
-    <div className={`flex flex-col items-center gap-2 rounded-xl p-2 transition ${highlight ? "bg-brand-50 ring-4 ring-brand-500 animate-pulse" : ""}`}>
+    <div className={`flex w-full flex-col items-center gap-2 rounded-2xl p-1.5 transition ${highlight ? "bg-brand-50 ring-4 ring-brand-500 animate-pulse" : ""}`}>
       <div ref={ref} />
       {error && <p className="text-sm text-red-600">{error}</p>}
     </div>

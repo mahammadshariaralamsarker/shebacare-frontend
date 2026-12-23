@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useAuth } from "@/lib/auth";
 import { dashboardFor } from "@/lib/api";
 import GoogleButton from "@/components/GoogleButton";
+import AuthShell, { Alert, Divider, Field, PasswordField, SubmitButton } from "@/components/AuthShell";
 import { Loading } from "@/components/ui";
 
 function LoginForm() {
@@ -40,50 +41,55 @@ function LoginForm() {
   }
 
   return (
-    <div className="container-x flex justify-center py-12">
-      <div className="card w-full max-w-md">
-        <h1 className="text-2xl font-bold text-slate-900">Welcome back</h1>
-        <p className="mt-1 text-sm text-slate-500">Login to book and manage your appointments.</p>
-        <div className="mt-6">
-          <GoogleButton onDone={go} highlight={googleAccount} />
-          <p className="mt-2 text-center text-xs text-slate-500">Have a Google account? Continue with Google — no password needed. Already have a password account with this email? Google will log into that same account, no duplicate will be created.</p>
-        </div>
-        <div className="my-5 flex items-center gap-3 text-xs text-slate-400">
-          <span className="h-px flex-1 bg-slate-200" /> or log in with email <span className="h-px flex-1 bg-slate-200" />
-        </div>
-        <form onSubmit={onSubmit} className="space-y-4" noValidate>
-          <div>
-            <label className="label" htmlFor="email">Email</label>
-            <input id="email" type="email" className="input" autoComplete="email"
-              placeholder="you@example.com" value={email} onChange={(e) => setEmail(e.target.value)} />
-          </div>
-          <div>
-            <label className="label" htmlFor="password">Password</label>
-            <input id="password" type="password" className="input" autoComplete="current-password"
-              placeholder="Your password" value={password} onChange={(e) => setPassword(e.target.value)} />
-          </div>
-          {error && <p className={`rounded-lg px-3 py-2 text-sm ${googleAccount ? "bg-amber-50 text-amber-800" : "bg-red-50 text-red-700"}`}>{error}{googleAccount && " Use the highlighted Google button above."}</p>}
-          <button className="btn-ghost w-full border border-slate-300" disabled={submitting}>{submitting ? "Logging in..." : "Log In with Email"}</button>
-          <p className="text-right text-sm">
-            <Link href="/forgot-password" className="font-semibold text-brand-700 hover:underline">Forgot password?</Link>
-          </p>
-        </form>
-        <div className="mt-6 rounded-lg bg-slate-50 p-4">
-          <p className="text-xs font-semibold text-slate-500">DEMO LOGIN (ONE CLICK)</p>
-          <div className="mt-3 grid grid-cols-3 gap-2">
-            {[["Admin","admin@sheba.test","Admin123!"],["Doctor","doctor@sheba.test","Doctor123!"],["Patient","patient@sheba.test","Patient123!"]].map(([label,em,pw]) => (
-              <button key={label} type="button" disabled={submitting} className="btn-ghost text-sm"
-                onClick={async () => { setSubmitting(true); setError(""); try { go(await login(em, pw)); } catch (err) { setError(err.message); } finally { setSubmitting(false); } }}>
-                {label}
-              </button>
-            ))}
-          </div>
-        </div>
-        <p className="mt-6 text-center text-sm text-slate-500">
-          New to ShebaCare? <Link href="/register" className="font-semibold text-brand-700 hover:underline">Create an account</Link>
+    <AuthShell title="Welcome back" subtitle="Log in to book and manage your appointments.">
+      <form onSubmit={onSubmit} className="mt-7 space-y-4" noValidate>
+        <Field id="email" label="Email" icon="mail" type="email" autoComplete="email"
+          placeholder="you@example.com" value={email}
+          onChange={(e) => setEmail(e.target.value)} disabled={submitting} />
+        <PasswordField id="password" label="Password" autoComplete="current-password"
+          placeholder="Your password" value={password}
+          onChange={(e) => setPassword(e.target.value)} disabled={submitting} />
+
+        <Alert tone={googleAccount ? "warn" : "error"}>
+          {error && <>{error}{googleAccount && " Use the highlighted Google button below."}</>}
+        </Alert>
+
+        <SubmitButton busy={submitting} busyText="Logging in...">Log In</SubmitButton>
+
+        <p className="text-center text-sm">
+          <Link href="/forgot-password" className="font-semibold text-brand-700 hover:underline">
+            Forgot your password?
+          </Link>
         </p>
+      </form>
+
+      <Divider>or continue with Google</Divider>
+      <GoogleButton onDone={go} highlight={googleAccount} />
+      <p className="mx-auto mt-2.5 max-w-sm text-center text-xs leading-relaxed text-slate-400">
+        No password needed with Google. Already have a password account with
+        this email? Google signs into that same account — no duplicate.
+      </p>
+
+      <div className="mt-7 rounded-2xl border border-dashed border-slate-200 bg-slate-50/80 p-4">
+        <p className="text-center text-[11px] font-bold uppercase tracking-widest text-slate-400">
+          Demo login — one click
+        </p>
+        <div className="mt-3 grid grid-cols-3 gap-2">
+          {[["Admin", "admin@sheba.test", "Admin123!"], ["Doctor", "doctor@sheba.test", "Doctor123!"], ["Patient", "patient@sheba.test", "Patient123!"]].map(([label, em, pw]) => (
+            <button key={label} type="button" disabled={submitting}
+              className="rounded-xl border border-slate-200 bg-white px-2 py-2.5 text-sm font-semibold text-slate-700 shadow-sm transition hover:border-brand-500 hover:text-brand-700 disabled:opacity-50"
+              onClick={async () => { setSubmitting(true); setError(""); try { go(await login(em, pw)); } catch (err) { setError(err.message); } finally { setSubmitting(false); } }}>
+              {label}
+            </button>
+          ))}
+        </div>
       </div>
-    </div>
+
+      <p className="mt-7 text-center text-sm text-slate-500">
+        New to ShebaCare?{" "}
+        <Link href="/register" className="font-bold text-brand-700 hover:underline">Create an account</Link>
+      </p>
+    </AuthShell>
   );
 }
 

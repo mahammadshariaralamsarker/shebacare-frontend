@@ -5,6 +5,9 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useAuth } from "@/lib/auth";
 import { dashboardFor } from "@/lib/api";
 import GoogleButton from "@/components/GoogleButton";
+import AuthShell, {
+  Alert, Divider, Field, OtpInput, PasswordField, PasswordStrength, StepIndicator, SubmitButton,
+} from "@/components/AuthShell";
 import { Loading } from "@/components/ui";
 
 // Registration is email-OTP verified:
@@ -93,90 +96,89 @@ function RegisterForm() {
   }
 
   return (
-    <div className="container-x flex justify-center py-12">
-      <div className="card w-full max-w-md">
-        <h1 className="text-2xl font-bold text-slate-900">Create your account</h1>
-        <p className="mt-1 text-sm text-slate-500">
-          {step === 1
-            ? "Register as a patient. We will email you a 6-digit verification code (OTP)."
-            : `Enter the 6-digit code sent to ${form.email}. It expires in 10 minutes.`}
-        </p>
+    <AuthShell
+      title={step === 1 ? "Create your account" : "Verify your email"}
+      subtitle={
+        step === 1
+          ? "Register as a patient. We will email you a 6-digit verification code."
+          : <>Enter the 6-digit code sent to <span className="font-semibold text-slate-700 break-all">{form.email}</span>. It expires in 10 minutes.</>
+      }
+    >
+      <StepIndicator step={step} labels={["Your details", "Verify email"]} />
 
-        {step === 1 && (
-          <>
-            <div className="mt-6">
-              <GoogleButton onDone={go} highlight={googleAccount} />
-              <p className="mt-2 text-center text-xs text-slate-500">Have a Google account? Continue with Google — no password needed. Already have a password account with this email? Google will log into that same account, no duplicate will be created.</p>
-            </div>
-            <div className="my-5 flex items-center gap-3 text-xs text-slate-400">
-              <span className="h-px flex-1 bg-slate-200" /> or sign up with email <span className="h-px flex-1 bg-slate-200" />
-            </div>
-          </>
-        )}
-        {info && <p className="mt-4 rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-700">{info}</p>}
-        {error && <p className={`mt-4 rounded-lg px-3 py-2 text-sm ${googleAccount ? "bg-amber-50 text-amber-800" : "bg-red-50 text-red-700"}`}>{error}{googleAccount && " Use the highlighted Google button above."}</p>}
+      {(info || error) && (
+        <div className="mb-4 space-y-3">
+          <Alert tone="success">{info}</Alert>
+          <Alert tone={googleAccount ? "warn" : "error"}>
+            {error && <>{error}{googleAccount && step === 1 && " Use the highlighted Google button below."}</>}
+          </Alert>
+        </div>
+      )}
 
-        {step === 1 ? (
-          <form onSubmit={onSubmitForm} className="space-y-4" noValidate>
-            <div>
-              <label className="label" htmlFor="name">Full name</label>
-              <input id="name" className="input" autoComplete="name" placeholder="Your name"
-                value={form.name} onChange={set("name")} />
-            </div>
-            <div>
-              <label className="label" htmlFor="email">Email</label>
-              <input id="email" type="email" className="input" autoComplete="email" placeholder="you@example.com"
-                value={form.email} onChange={set("email")} />
-            </div>
-            <div>
-              <label className="label" htmlFor="phone">Phone (optional)</label>
-              <input id="phone" className="input" autoComplete="tel" placeholder="01XXXXXXXXX"
-                value={form.phone} onChange={set("phone")} />
-            </div>
-            <div>
-              <label className="label" htmlFor="password">Password</label>
-              <input id="password" type="password" className="input" autoComplete="new-password"
-                placeholder="At least 6 characters" value={form.password} onChange={set("password")} />
-            </div>
-            <div>
-              <label className="label" htmlFor="confirm">Confirm password</label>
-              <input id="confirm" type="password" className="input" autoComplete="new-password"
-                placeholder="Repeat your password" value={form.confirm} onChange={set("confirm")} />
-            </div>
-            <button className="btn w-full" disabled={submitting}>
-              {submitting ? "Sending OTP..." : "Send Verification Code"}
+      {step === 1 && (
+        <form onSubmit={onSubmitForm} className="mt-6 space-y-4" noValidate>
+          <Field id="name" label="Full name" icon="user" autoComplete="name"
+            placeholder="Your full name" value={form.name} onChange={set("name")} disabled={submitting} />
+          <Field id="email" label="Email" icon="mail" type="email" autoComplete="email"
+            placeholder="you@example.com" value={form.email} onChange={set("email")} disabled={submitting} />
+          <Field id="phone" label="Phone (optional)" icon="phone" type="tel" autoComplete="tel"
+            placeholder="01XXXXXXXXX" value={form.phone} onChange={set("phone")} disabled={submitting} />
+          <div>
+            <PasswordField id="password" label="Password" autoComplete="new-password"
+              placeholder="At least 6 characters" value={form.password}
+              onChange={set("password")} disabled={submitting} />
+            <PasswordStrength value={form.password} />
+          </div>
+          <PasswordField id="confirm" label="Confirm password" autoComplete="new-password"
+            placeholder="Repeat your password" value={form.confirm}
+            onChange={set("confirm")} disabled={submitting} />
+          <SubmitButton busy={submitting} busyText="Sending verification code...">
+            Send Verification Code
+          </SubmitButton>
+          <p className="text-center text-xs text-slate-400">
+            Your account is created only after email verification.
+          </p>
+        </form>
+      )}
+      {step === 1 && (
+        <>
+          <Divider>or continue with Google</Divider>
+          <GoogleButton onDone={go} highlight={googleAccount} />
+          <p className="mx-auto mt-2.5 max-w-sm text-center text-xs leading-relaxed text-slate-400">
+            No password needed with Google. Already have a password account
+            with this email? Google signs into that same account — no duplicate.
+          </p>
+        </>
+      )}
+      {step !== 1 && (
+        <form onSubmit={onVerify} className="mt-6 space-y-5" noValidate>
+          <div>
+            <label className="mb-2 block text-sm font-semibold text-slate-700">Verification code</label>
+            <OtpInput value={code} onChange={setCode} disabled={submitting} />
+            <p className="mt-2 text-center text-xs text-slate-400">Tip: you can paste the whole code.</p>
+          </div>
+          <SubmitButton busy={submitting} busyText="Verifying...">
+            Verify and Create Account
+          </SubmitButton>
+          <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
+            <button type="button" className="font-semibold text-slate-500 hover:text-slate-800 hover:underline"
+              onClick={() => { setStep(1); setCode(""); setError(""); }}>
+              ← Change email address
             </button>
-          </form>
-        ) : (
-          <form onSubmit={onVerify} className="mt-6 space-y-4" noValidate>
-            <div>
-              <label className="label" htmlFor="otp">Verification code (OTP)</label>
-              <input id="otp" className="input text-center text-2xl tracking-[0.5em]" inputMode="numeric"
-                autoComplete="one-time-code" placeholder="------" maxLength={6}
-                value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))} />
-            </div>
-            <button className="btn w-full" disabled={submitting}>
-              {submitting ? "Verifying..." : "Verify and Create Account"}
+            <button type="button" disabled={submitting || resendIn > 0}
+              className="font-bold text-brand-700 hover:underline disabled:font-medium disabled:text-slate-400 disabled:no-underline"
+              onClick={onResend}>
+              {resendIn > 0 ? `Resend code in ${resendIn}s` : "Resend code"}
             </button>
-            <div className="flex items-center justify-between text-sm">
-              <button type="button" className="font-semibold text-slate-500 hover:underline"
-                onClick={() => { setStep(1); setCode(""); setError(""); }}>
-                Change Email Address
-              </button>
-              <button type="button" disabled={submitting || resendIn > 0}
-                className="font-semibold text-brand-700 hover:underline disabled:opacity-50"
-                onClick={onResend}>
-                {resendIn > 0 ? `Resend code in ${resendIn}s` : "Resend code"}
-              </button>
-            </div>
-          </form>
-        )}
+          </div>
+        </form>
+      )}
 
-        <p className="mt-6 text-center text-sm text-slate-500">
-          Already have an account? <Link href="/login" className="font-semibold text-brand-700 hover:underline">Log In</Link>
-        </p>
-      </div>
-    </div>
+      <p className="mt-7 text-center text-sm text-slate-500">
+        Already have an account?{" "}
+        <Link href="/login" className="font-bold text-brand-700 hover:underline">Log In</Link>
+      </p>
+    </AuthShell>
   );
 }
 

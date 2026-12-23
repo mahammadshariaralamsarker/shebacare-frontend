@@ -3,6 +3,9 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/lib/auth";
+import AuthShell, {
+  Alert, Field, OtpInput, PasswordField, PasswordStrength, StepIndicator, SubmitButton,
+} from "@/components/AuthShell";
 
 // Forgot password by email OTP: email -> code + new password -> login.
 export default function ForgotPasswordPage() {
@@ -77,68 +80,68 @@ export default function ForgotPasswordPage() {
   }
 
   return (
-    <div className="container-x flex justify-center py-12">
-      <div className="card w-full max-w-md">
-        <h1 className="text-2xl font-bold text-slate-900">Forgot password</h1>
-        <p className="mt-1 text-sm text-slate-500">
-          {step === 1
-            ? "Enter your account email. We will send a 6-digit reset code (OTP)."
-            : `Enter the code sent to ${email} and choose a new password. Code expires in 10 minutes.`}
-        </p>
+    <AuthShell
+      title={step === 1 ? "Forgot your password?" : "Set a new password"}
+      subtitle={
+        step === 1
+          ? "Enter your account email and we will send a 6-digit reset code."
+          : <>Enter the code sent to <span className="font-semibold text-slate-700 break-all">{email}</span> and choose a new password. The code expires in 10 minutes.</>
+      }
+    >
+      <StepIndicator step={step} labels={["Your email", "Reset password"]} />
 
-        {info && <p className="mt-4 rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-700">{info}</p>}
-        {error && <p className="mt-4 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
+      {(info || error) && (
+        <div className="mt-6 space-y-3">
+          <Alert tone="success">{info}</Alert>
+          <Alert tone="error">{error}</Alert>
+        </div>
+      )}
 
-        {step === 1 ? (
-          <form onSubmit={onRequest} className="mt-6 space-y-4" noValidate>
-            <div>
-              <label className="label" htmlFor="email">Email</label>
-              <input id="email" type="email" className="input" autoComplete="email"
-                placeholder="you@example.com" value={email} onChange={(e) => setEmail(e.target.value)} />
-            </div>
-            <button className="btn w-full" disabled={submitting}>
-              {submitting ? "Sending OTP..." : "Send Reset Code"}
+      {step === 1 ? (
+        <form onSubmit={onRequest} className="mt-6 space-y-4" noValidate>
+          <Field id="email" label="Email" icon="mail" type="email" autoComplete="email"
+            placeholder="you@example.com" value={email}
+            onChange={(e) => setEmail(e.target.value)} disabled={submitting} />
+          <SubmitButton busy={submitting} busyText="Sending reset code...">
+            Send Reset Code
+          </SubmitButton>
+        </form>
+      ) : (
+        <form onSubmit={onReset} className="mt-6 space-y-4" noValidate>
+          <div>
+            <label className="mb-2 block text-sm font-semibold text-slate-700">Verification code</label>
+            <OtpInput value={code} onChange={setCode} disabled={submitting} />
+          </div>
+          <div>
+            <PasswordField id="password" label="New password" autoComplete="new-password"
+              placeholder="At least 6 characters" value={password}
+              onChange={(e) => setPassword(e.target.value)} disabled={submitting} />
+            <PasswordStrength value={password} />
+          </div>
+          <PasswordField id="confirm" label="Confirm new password" autoComplete="new-password"
+            placeholder="Repeat your new password" value={confirm}
+            onChange={(e) => setConfirm(e.target.value)} disabled={submitting} />
+          <SubmitButton busy={submitting} busyText="Resetting password...">
+            Reset Password
+          </SubmitButton>
+          <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
+            <button type="button" className="font-semibold text-slate-500 hover:text-slate-800 hover:underline"
+              onClick={() => { setStep(1); setCode(""); setError(""); }}>
+              ← Change email address
             </button>
-          </form>
-        ) : (
-          <form onSubmit={onReset} className="mt-6 space-y-4" noValidate>
-            <div>
-              <label className="label" htmlFor="otp">Verification code (OTP)</label>
-              <input id="otp" className="input text-center text-2xl tracking-[0.5em]" inputMode="numeric"
-                autoComplete="one-time-code" placeholder="------" maxLength={6}
-                value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))} />
-            </div>
-            <div>
-              <label className="label" htmlFor="password">New password</label>
-              <input id="password" type="password" className="input" autoComplete="new-password"
-                placeholder="At least 6 characters" value={password} onChange={(e) => setPassword(e.target.value)} />
-            </div>
-            <div>
-              <label className="label" htmlFor="confirm">Confirm new password</label>
-              <input id="confirm" type="password" className="input" autoComplete="new-password"
-                placeholder="Repeat your new password" value={confirm} onChange={(e) => setConfirm(e.target.value)} />
-            </div>
-            <button className="btn w-full" disabled={submitting}>
-              {submitting ? "Resetting..." : "Reset Password"}
+            <button type="button" disabled={submitting || resendIn > 0}
+              className="font-bold text-brand-700 hover:underline disabled:font-medium disabled:text-slate-400 disabled:no-underline"
+              onClick={onResend}>
+              {resendIn > 0 ? `Resend code in ${resendIn}s` : "Resend code"}
             </button>
-            <div className="flex items-center justify-between text-sm">
-              <button type="button" className="font-semibold text-slate-500 hover:underline"
-                onClick={() => { setStep(1); setCode(""); setError(""); }}>
-                Change Email Address
-              </button>
-              <button type="button" disabled={submitting || resendIn > 0}
-                className="font-semibold text-brand-700 hover:underline disabled:opacity-50"
-                onClick={onResend}>
-                {resendIn > 0 ? `Resend code in ${resendIn}s` : "Resend code"}
-              </button>
-            </div>
-          </form>
-        )}
+          </div>
+        </form>
+      )}
 
-        <p className="mt-6 text-center text-sm text-slate-500">
-          Remembered it? <Link href="/login" className="font-semibold text-brand-700 hover:underline">Log In</Link>
-        </p>
-      </div>
-    </div>
+      <p className="mt-7 text-center text-sm text-slate-500">
+        Remembered it?{" "}
+        <Link href="/login" className="font-bold text-brand-700 hover:underline">Log In</Link>
+      </p>
+    </AuthShell>
   );
 }
