@@ -143,3 +143,11 @@ lib/
   api.js                   Fetch wrapper: base URL, JWT header, error handling
   auth.js                  Auth context (restore session via GET /api/auth/me)
 ```
+
+## Upgrade: OTP registration + forgot password
+- `/register` is now 2 steps: form (name/email/phone/password) -> backend
+  emails a 6-digit OTP -> enter code (resend button with 60s timer) ->
+  account created and logged in. Mail status / dev-mode OTP is shown on page.
+- `/forgot-password`: email -> OTP + new password -> back to `/login`.
+  Linked from the login page ("Forgot password?").
+- Google login unchanged (Google already verified the mailbox).

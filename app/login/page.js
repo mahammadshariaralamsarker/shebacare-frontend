@@ -55,6 +55,9 @@ function LoginForm() {
           </div>
           {error && <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
           <button className="btn w-full" disabled={submitting}>{submitting ? "Logging in..." : "Login"}</button>
+          <p className="text-right text-sm">
+            <Link href="/forgot-password" className="font-semibold text-brand-700 hover:underline">Forgot password?</Link>
+          </p>
         </form>
         <div className="my-5 flex items-center gap-3 text-xs text-slate-400">
           <span className="h-px flex-1 bg-slate-200" /> OR <span className="h-px flex-1 bg-slate-200" />
