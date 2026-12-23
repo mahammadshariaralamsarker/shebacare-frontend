@@ -11,7 +11,7 @@ export default function Navbar() {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
 
-  const links = [{ href: "/", label: "Find a Doctor" }];
+  const links = [{ href: "/", label: "Find a Doctor" }, { href: "/about", label: "About" }, { href: "/contact", label: "Contact" }];
   if (user) links.push({ href: dashboardFor(user.role), label: "Dashboard" });
   if (user?.role === "ADMIN") links.push({ href: "/dashboard/admin", label: "Admin" });
   if (user?.role === "DOCTOR") links.push({ href: "/dashboard/doctor", label: "Doctor Panel" });

@@ -3,7 +3,7 @@ import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { api, asList, asMeta } from "@/lib/api";
 import DoctorCard from "@/components/DoctorCard";
-import { Empty, ErrorBox, Loading } from "@/components/ui";
+import { Empty, ErrorBox, Loading, formatDate } from "@/components/ui";
 
 const SPECIALTIES = ["Cardiology", "Dermatology", "Neurology", "Orthopedics", "Pediatrics", "Gynecology", "General Medicine", "Dentistry", "ENT", "Psychiatry"];
 const PAGE_SIZE = 9;
@@ -37,6 +37,27 @@ const PANELS = [
   ["Doctor Panel", "Doctors see appointments with patient details, confirm or complete visits, and manage profile and availability.", "/login"],
   ["Admin Panel", "Admins manage users and roles, block or unblock accounts, and monitor appointments and payments across the platform.", "/login"],
 ];
+const FALLBACK_OFFERS = [
+  { id: "fallback-sheba20", title: "ShebaCare Special", description: "Get 20% off on your appointment fee with this promo code.", code: "SHEBA20", discountPercent: 20 },
+  { id: "fallback-first10", title: "First Booking Offer", description: "New to ShebaCare? Enjoy 10% off on your first appointment.", code: "FIRST10", discountPercent: 10 },
+  { id: "fallback-health15", title: "Health Check Offer", description: "Save 15% on your consultation fee — book your slot today.", code: "HEALTH15", discountPercent: 15 },
+];
+const FALLBACK_NOTICES = [
+  { id: "fallback-notice-1", title: "Welcome to ShebaCare", body: "Book appointments online, pay securely, and track your confirmation from your dashboard." },
+];
+const HEALTH_TIPS = [
+  ["💧", "Drink enough water", "Keep a water bottle with you and sip through the day, especially in hot weather."],
+  ["🚶", "Move every day", "A daily walk or light activity, as you are able, is a simple healthy habit."],
+  ["😴", "Sleep well", "A regular sleep routine helps you feel rested and focused during the day."],
+  ["🥗", "Eat balanced meals", "Include vegetables, fruits and home-cooked food in your regular meals where possible."],
+  ["🧼", "Wash your hands", "Washing hands with soap before eating and after coming home is a basic protective habit."],
+  ["🩺", "Regular check-ups", "Talk to a doctor about check-ups that are right for your age and health history."],
+];
+const DEMO_TESTIMONIALS = [
+  ["Demo Patient A", "Booking took a few minutes and I could see my appointment status from the dashboard. (Sample text)"],
+  ["Demo Patient B", "I liked seeing the doctor's fee and available days before confirming my slot. (Sample text)"],
+  ["Demo Doctor C", "Appointment requests come with patient details, so I can prepare before the visit. (Sample text)"],
+];
 const FAQS = [
   ["How do I book an appointment?", "Create a free account (or log in with Google), find a doctor from the list, open the profile, choose a date and time slot, fill in the patient details and confirm. You can then pay online to complete the booking."],
   ["Can the same time slot be booked by two patients?", "No. ShebaCare checks existing bookings on the server before saving, so a doctor's slot can only be taken by one patient. If a slot is already taken, you will be asked to pick another time."],
@@ -56,6 +77,41 @@ export default function HomePage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [openFaq, setOpenFaq] = useState(0);
+  const [offers, setOffers] = useState(FALLBACK_OFFERS);
+  const [notices, setNotices] = useState(FALLBACK_NOTICES);
+  const [copiedCode, setCopiedCode] = useState("");
+  const [newsletterEmail, setNewsletterEmail] = useState("");
+  const [newsletterMsg, setNewsletterMsg] = useState("");
+  const [newsletterBusy, setNewsletterBusy] = useState(false);
+
+  // Offers & notices come from the admin panel; if the API is unreachable
+  // or empty, the page still shows sensible fallback content.
+  useEffect(() => {
+    api("/api/offers").then((res) => { const list = asList(res); if (list.length) setOffers(list); }).catch(() => {});
+    api("/api/notices").then((res) => { const list = asList(res); if (list.length) setNotices(list); }).catch(() => {});
+  }, []);
+
+  async function copyCode(code) {
+    try { await navigator.clipboard.writeText(code); setCopiedCode(code); }
+    catch { setCopiedCode(""); }
+    setTimeout(() => setCopiedCode(""), 2000);
+  }
+
+  async function subscribeNewsletter(e) {
+    e.preventDefault();
+    setNewsletterMsg("");
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(newsletterEmail.trim())) {
+      return setNewsletterMsg("Please enter a valid email address.");
+    }
+    setNewsletterBusy(true);
+    try {
+      await api("/api/newsletter", { method: "POST", body: { email: newsletterEmail.trim() } });
+      setNewsletterMsg("Subscribed! Health tips and offers will be sent to your email.");
+      setNewsletterEmail("");
+    } catch (err) {
+      setNewsletterMsg(err.message || "Subscription failed. Please try again.");
+    } finally { setNewsletterBusy(false); }
+  }
 
   const load = useCallback(async () => {
     setLoading(true); setError("");
@@ -109,6 +165,21 @@ export default function HomePage() {
           </div>
         </div>
       </section>
+
+      {notices.length > 0 && (
+        <section className="bg-amber-50" aria-label="Notices">
+          <div className="container-x space-y-2 py-4">
+            {notices.slice(0, 3).map((n) => (
+              <p key={n.id || n.title} className="text-sm text-amber-900">
+                <span className="mr-2 rounded-full bg-amber-200 px-2 py-0.5 text-xs font-bold uppercase tracking-wide">Notice</span>
+                <span className="font-semibold">{n.title}</span>
+                {n.body && <span> — {n.body}</span>}
+                {n.createdAt && <span className="text-amber-700"> ({formatDate(n.createdAt)})</span>}
+              </p>
+            ))}
+          </div>
+        </section>
+      )}
 
       <section className="border-b border-slate-200 bg-white">
         <div className="container-x grid grid-cols-2 gap-4 py-8 text-center lg:grid-cols-4">
@@ -233,6 +304,69 @@ export default function HomePage() {
         </div>
       </section>
 
+      <section className="bg-brand-50/60 py-14" aria-label="Offers and promotions">
+        <div className="container-x">
+          <h2 className="text-center text-2xl font-bold text-slate-900 sm:text-3xl">Offers &amp; Promotions</h2>
+          <p className="mx-auto mt-2 max-w-xl text-center text-sm text-slate-500">Copy a promo code and apply it while booking — the discount is calculated before you pay.</p>
+          <div className="mt-8 grid gap-5 md:grid-cols-3">
+            {offers.map((o) => (
+              <div key={o.id || o.code} className="card flex flex-col border-dashed !border-brand-500/50 text-center">
+                <span className="mx-auto rounded-full bg-brand-600 px-3 py-1 text-sm font-extrabold text-white">{o.discountPercent}% OFF</span>
+                <h3 className="mt-3 font-bold text-slate-900">{o.title}</h3>
+                {o.description && <p className="mt-1 flex-1 text-sm text-slate-500">{o.description}</p>}
+                {o.expiresAt && <p className="mt-1 text-xs text-slate-400">Valid until {formatDate(o.expiresAt)}</p>}
+                <div className="mt-4 flex items-center justify-center gap-2">
+                  <code className="rounded-lg bg-brand-50 px-3 py-2 font-mono text-sm font-bold tracking-widest text-brand-700">{o.code}</code>
+                  <button className="btn btn-sm" onClick={() => copyCode(o.code)}>{copiedCode === o.code ? "Copied ✓" : "Copy Code"}</button>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      <section className="container-x py-14" aria-label="Health tips">
+        <h2 className="text-center text-2xl font-bold text-slate-900 sm:text-3xl">Everyday Health Tips</h2>
+        <p className="mx-auto mt-2 max-w-xl text-center text-sm text-slate-500">General healthy-living reminders. This is general information only, not medical advice — for any health concern, please talk to a doctor.</p>
+        <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+          {HEALTH_TIPS.map(([icon, t, d]) => (
+            <div key={t} className="card">
+              <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-brand-50 text-xl">{icon}</span>
+              <h3 className="mt-3 font-bold text-slate-900">{t}</h3><p className="mt-1 text-sm text-slate-500">{d}</p>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      <section className="bg-white py-14" aria-label="Demo testimonials">
+        <div className="container-x">
+          <h2 className="text-center text-2xl font-bold text-slate-900 sm:text-3xl">Demo Testimonials</h2>
+          <p className="mx-auto mt-2 max-w-xl text-center text-sm text-slate-500">Sample/demo testimonials for illustration only — these are not real patient reviews.</p>
+          <div className="mt-8 grid gap-5 md:grid-cols-3">
+            {DEMO_TESTIMONIALS.map(([name, text]) => (
+              <figure key={name} className="card">
+                <p className="text-brand-500" aria-hidden="true">★★★★★</p>
+                <blockquote className="mt-2 text-sm text-slate-600">“{text}”</blockquote>
+                <figcaption className="mt-3 text-sm font-bold text-slate-900">{name} <span className="badge bg-slate-100 text-slate-500">DEMO</span></figcaption>
+              </figure>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      <section className="container-x py-14" aria-label="Newsletter">
+        <div className="card mx-auto max-w-2xl text-center">
+          <h2 className="text-2xl font-bold text-slate-900">Get health tips &amp; offers by email</h2>
+          <p className="mt-2 text-sm text-slate-500">Subscribe to the ShebaCare newsletter. No spam — only useful updates and promo codes.</p>
+          <form onSubmit={subscribeNewsletter} className="mx-auto mt-5 flex max-w-md flex-col gap-2 sm:flex-row" noValidate>
+            <input type="email" className="input flex-1" placeholder="Your email address" aria-label="Email address"
+              value={newsletterEmail} onChange={(e) => setNewsletterEmail(e.target.value)} />
+            <button type="submit" className="btn shrink-0" disabled={newsletterBusy}>{newsletterBusy ? "Subscribing..." : "Subscribe"}</button>
+          </form>
+          {newsletterMsg && <p className="mt-3 rounded-lg bg-brand-50 px-3 py-2 text-sm text-brand-700">{newsletterMsg}</p>}
+        </div>
+      </section>
+
       <section className="container-x py-14">
         <h2 className="text-center text-2xl font-bold text-slate-900 sm:text-3xl">Frequently asked questions</h2>
         <div className="mx-auto mt-8 max-w-3xl space-y-3">
@@ -284,6 +418,8 @@ export default function HomePage() {
               <li><Link href="/login" className="hover:text-white">Doctor Panel</Link></li>
               <li><Link href="/login" className="hover:text-white">Admin Panel</Link></li>
               <li><a href="#doctors" className="hover:text-white">All Doctors</a></li>
+              <li><Link href="/about" className="hover:text-white">About ShebaCare</Link></li>
+              <li><Link href="/contact" className="hover:text-white">Contact Us</Link></li>
             </ul>
           </div>
         </div>

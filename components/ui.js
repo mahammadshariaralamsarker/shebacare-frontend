@@ -38,6 +38,13 @@ const STATUS_STYLES = {
   PAID: "bg-emerald-100 text-emerald-800",
   UNPAID: "bg-amber-100 text-amber-800",
   FAILED: "bg-red-100 text-red-700",
+  REFUNDED: "bg-purple-100 text-purple-800",
+  REFUND_REQUESTED: "bg-purple-100 text-purple-800",
+  REQUESTED: "bg-purple-100 text-purple-800",
+  PROCESSING: "bg-sky-100 text-sky-800",
+  APPROVED_REFUND: "bg-purple-100 text-purple-800",
+  REJECTED: "bg-red-100 text-red-700",
+  NONE: "bg-slate-100 text-slate-600",
 };
 export function StatusBadge({ value }) {
   if (!value) return null;
@@ -63,6 +70,11 @@ export function StatCards({ stats }) {
       ))}
     </div>
   );
+}
+
+export function formatMoney(value) {
+  const n = Number(value);
+  return Number.isFinite(n) ? `৳${n.toLocaleString("en-IN")}` : "৳-";
 }
 
 export function formatDate(value) {

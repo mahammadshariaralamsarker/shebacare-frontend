@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useParams, usePathname, useRouter } from "next/navigation";
 import { api, unwrap } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
-import { ErrorBox, Loading } from "@/components/ui";
+import { ErrorBox, Loading, formatMoney } from "@/components/ui";
 
 const TIME_SLOTS = ["09:00 AM", "10:00 AM", "11:00 AM", "12:00 PM", "02:00 PM", "03:00 PM", "04:00 PM", "05:00 PM", "06:00 PM", "07:00 PM", "08:00 PM"];
 
@@ -27,6 +27,10 @@ export default function DoctorDetailsPage() {
   const [date, setDate] = useState("");
   const [timeSlot, setTimeSlot] = useState("");
   const [reason, setReason] = useState("");
+  const [promoCode, setPromoCode] = useState("");
+  const [promo, setPromo] = useState(null); // { discountPercent, title, code } after Apply
+  const [promoMsg, setPromoMsg] = useState("");
+  const [promoBusy, setPromoBusy] = useState(false);
   const [formError, setFormError] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
@@ -42,6 +46,27 @@ export default function DoctorDetailsPage() {
   useEffect(() => { if (user?.name) setPatientName((v) => v || user.name); }, [user?.name]);
 
   const today = new Date().toISOString().slice(0, 10);
+
+  async function applyPromo() {
+    const code = promoCode.trim().toUpperCase();
+    setPromoMsg("");
+    if (!code) return setPromoMsg("Enter a promo code first.");
+    setPromoBusy(true);
+    try {
+      const res = await api("/api/offers/validate", { method: "POST", body: { code } });
+      const d = unwrap(res) || {};
+      if (d.valid && Number(d.discountPercent) > 0) {
+        setPromo({ discountPercent: Number(d.discountPercent), title: d.title || "", code: d.code || code });
+        setPromoMsg(`Promo applied: ${d.discountPercent}% off${d.title ? ` (${d.title})` : ""}.`);
+      } else {
+        setPromo(null);
+        setPromoMsg("This promo code is not valid or has expired.");
+      }
+    } catch (e) {
+      setPromo(null);
+      setPromoMsg(e.message || "Could not validate this promo code.");
+    } finally { setPromoBusy(false); }
+  }
 
   async function onBook(e) {
     e.preventDefault();
@@ -71,6 +96,7 @@ export default function DoctorDetailsPage() {
           ...(gender ? { gender } : {}),
           ...(reference.trim() ? { reference: reference.trim() } : {}),
           ...(address.trim() ? { address: address.trim() } : {}),
+          ...(promo ? { promoCode: promo.code } : {}),
         },
       });
       router.push("/dashboard");
@@ -91,6 +117,9 @@ export default function DoctorDetailsPage() {
     );
   }
 
+  const fee = Number(doctor.fee) || 0;
+  const discountAmount = promo ? Math.round((fee * promo.discountPercent) / 100) : 0;
+  const finalAmount = Math.max(0, fee - discountAmount);
   const name = doctor.user?.name || doctor.name || "Doctor";
   const days = Array.isArray(doctor.availableDays) ? doctor.availableDays.join(", ") : doctor.availableDays;
 
@@ -175,6 +204,22 @@ export default function DoctorDetailsPage() {
               <textarea id="reason" rows={3} className="input" placeholder="e.g. Fever and headache for 3 days"
                 value={reason} onChange={(e) => setReason(e.target.value)} />
             </div>
+            <div>
+              <label className="label" htmlFor="promo">Promo code</label>
+              <div className="flex gap-2">
+                <input id="promo" className="input flex-1 uppercase" placeholder="e.g. SHEBA20" value={promoCode}
+                  onChange={(e) => { setPromoCode(e.target.value); setPromo(null); setPromoMsg(""); }} />
+                <button type="button" className="btn-outline shrink-0" disabled={promoBusy} onClick={applyPromo}>
+                  {promoBusy ? "Checking..." : "Apply"}
+                </button>
+              </div>
+              {promoMsg && <p className={`mt-2 rounded-lg px-3 py-2 text-sm ${promo ? "bg-emerald-50 text-emerald-700" : "bg-red-50 text-red-700"}`}>{promoMsg}</p>}
+            </div>
+            <dl className="space-y-1.5 rounded-xl bg-brand-50/70 p-3 text-sm">
+              <div className="flex justify-between"><dt className="text-slate-500">Consultation fee</dt><dd className="font-semibold">{formatMoney(fee)}</dd></div>
+              {promo && <div className="flex justify-between text-emerald-700"><dt>Discount ({promo.code} · {promo.discountPercent}%)</dt><dd className="font-semibold">−{formatMoney(discountAmount)}</dd></div>}
+              <div className="flex justify-between border-t border-brand-100 pt-1.5 text-base"><dt className="font-bold text-slate-900">Final amount</dt><dd className="font-extrabold text-brand-700">{formatMoney(finalAmount)}</dd></div>
+            </dl>
             {formError && <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{formError}</p>}
             <button type="submit" className="btn w-full" disabled={submitting || authLoading}>
               {submitting ? "Booking..." : user ? "Confirm Booking" : "Login to Book"}

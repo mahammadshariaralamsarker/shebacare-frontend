@@ -3,7 +3,7 @@ import { useCallback, useEffect, useState } from "react";
 import PrivateRoute from "@/components/PrivateRoute";
 import AppointmentCard from "@/components/AppointmentCard";
 import DashboardShell from "@/components/DashboardShell";
-import { Empty, ErrorBox, Loading, StatCards } from "@/components/ui";
+import { Empty, ErrorBox, Loading, StatCards, StatusBadge, formatDate, formatMoney } from "@/components/ui";
 import { api, asList, unwrap } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 
@@ -22,21 +22,30 @@ function DoctorDashboard() {
   const [saving, setSaving] = useState(false);
   const [notice, setNotice] = useState("");
   const [section, setSection] = useState("overview");
+  const [earnings, setEarnings] = useState({ summary: {}, transactions: [] });
   const [query, setQuery] = useState("");
 
   const load = useCallback(async () => {
     setLoading(true);
     setError("");
     try {
-      const [statsRes, apptRes, doctorsRes] = await Promise.allSettled([
+      const [statsRes, apptRes, payRes, doctorsRes] = await Promise.allSettled([
         api("/api/dashboard/stats"),
         api("/api/appointments/my"),
+        api("/api/payments/my"),
         // Find my own profile: search by my name, then match by email.
         api(`/api/doctors?search=${encodeURIComponent(user?.name || "")}&limit=50`),
       ]);
       if (apptRes.status === "rejected") throw apptRes.reason;
       setAppointments(asList(apptRes.value));
       if (statsRes.status === "fulfilled") setStats(unwrap(statsRes.value));
+      if (payRes.status === "fulfilled") {
+        const d = unwrap(payRes.value) || {};
+        setEarnings({
+          summary: d.summary || {},
+          transactions: Array.isArray(d.transactions) ? d.transactions : asList(payRes.value),
+        });
+      }
       if (doctorsRes.status === "fulfilled") {
         const mine = asList(doctorsRes.value).find((d) => d.user?.email === user?.email);
         if (mine) {
@@ -135,6 +144,20 @@ function DoctorDashboard() {
 
   const set = (k) => (e) => setForm({ ...form, [k]: e.target.value });
 
+  const paidTx = earnings.transactions.filter((t) => String(t.paymentStatus || t.status).toUpperCase() === "PAID");
+  const now = new Date();
+  const monthTx = paidTx.filter((t) => {
+    const d = new Date(t.paidAt || t.date || t.createdAt);
+    return !Number.isNaN(d.getTime()) && d.getFullYear() === now.getFullYear() && d.getMonth() === now.getMonth();
+  });
+  const totalEarnings = earnings.summary.totalIncome ?? earnings.summary.totalEarnings ?? earnings.summary.totalPaid
+    ?? paidTx.reduce((sum, t) => sum + (Number(t.amount) || 0), 0);
+  const monthEarnings = monthTx.reduce((sum, t) => sum + (Number(t.amount) || 0), 0);
+  const paidCount = earnings.summary.paidCount ?? paidTx.length;
+  const recentTx = [...earnings.transactions]
+    .sort((a, b) => new Date(b.paidAt || b.createdAt || b.date) - new Date(a.paidAt || a.createdAt || a.date))
+    .slice(0, 10);
+
   const q = query.trim().toLowerCase();
   const visible = q ? appointments.filter((a) => JSON.stringify(a).toLowerCase().includes(q)) : appointments;
   const go = (id) => { setSection(id); document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" }); };
@@ -147,6 +170,7 @@ function DoctorDashboard() {
       nav={[
         { label: "Overview", icon: "overview", active: section === "overview", onClick: () => go("overview") },
         { label: "Appointment Requests", icon: "calendar", active: section === "requests", badge: appointments.length, onClick: () => go("requests") },
+        { label: "Earnings", icon: "ledger", active: section === "earnings", onClick: () => go("earnings") },
         { label: "My Profile", icon: "profile", active: section === "profile", onClick: () => go("profile") },
         { label: "Find a Doctor", icon: "search", href: "/" },
       ]}
@@ -232,6 +256,42 @@ function DoctorDashboard() {
           </form>
         </section>
       </div>
+
+      <section id="earnings" className="scroll-mt-24">
+        <h2 className="mt-10 text-lg font-bold text-slate-900">Earnings Summary</h2>
+        <div className="mt-4 grid grid-cols-2 gap-4 md:grid-cols-3">
+          <div className="card !p-4"><p className="text-2xl font-bold text-brand-700">{formatMoney(totalEarnings)}</p>
+            <p className="mt-0.5 text-xs font-medium uppercase tracking-wide text-slate-500">Total Earnings</p></div>
+          <div className="card !p-4"><p className="text-2xl font-bold text-brand-700">{formatMoney(monthEarnings)}</p>
+            <p className="mt-0.5 text-xs font-medium uppercase tracking-wide text-slate-500">This Month</p></div>
+          <div className="card !p-4"><p className="text-2xl font-bold text-brand-700">{paidCount}</p>
+            <p className="mt-0.5 text-xs font-medium uppercase tracking-wide text-slate-500">Paid Appointments</p></div>
+        </div>
+        <div className="card mt-4 overflow-x-auto !p-0">
+          {recentTx.length === 0
+            ? <p className="px-4 py-10 text-center text-sm text-slate-500">No earnings yet. Paid appointments will appear here.</p>
+            : (
+              <table className="w-full min-w-[720px] text-left text-sm">
+                <thead className="bg-brand-50 text-brand-800"><tr>
+                  <th className="px-4 py-3">Date</th><th className="px-4 py-3">Patient</th><th className="px-4 py-3">Amount</th>
+                  <th className="px-4 py-3">Discount / Promo</th><th className="px-4 py-3">Method</th><th className="px-4 py-3">Status</th>
+                </tr></thead>
+                <tbody>
+                  {recentTx.map((t) => (
+                    <tr key={t.id} className="border-t border-slate-100 hover:bg-slate-50">
+                      <td className="px-4 py-3">{formatDate(t.paidAt || t.date || t.createdAt)}</td>
+                      <td className="px-4 py-3">{t.patient?.name || t.patientName || "-"}</td>
+                      <td className="px-4 py-3 font-semibold">{formatMoney(t.amount ?? 0)}</td>
+                      <td className="px-4 py-3">{t.discount ? `−${formatMoney(t.discount)}` : "-"}{t.promoCode && <span className="badge ml-1 bg-brand-50 text-brand-700">{t.promoCode}</span>}</td>
+                      <td className="px-4 py-3">{t.paymentMethod || "-"}</td>
+                      <td className="px-4 py-3"><StatusBadge value={t.paymentStatus || t.status} /></td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            )}
+        </div>
+      </section>
     </DashboardShell>
   );
 }

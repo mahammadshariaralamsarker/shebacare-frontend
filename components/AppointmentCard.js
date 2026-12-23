@@ -1,5 +1,5 @@
 "use client";
-import { StatusBadge, formatDate } from "./ui";
+import { StatusBadge, formatDate, formatMoney } from "./ui";
 
 // One appointment row, reused by patient / doctor / admin views.
 // `actions` is whatever buttons the current role is allowed to see.
@@ -15,6 +15,19 @@ export default function AppointmentCard({ appt, showPatient = false, actions }) 
     ["Reference", appt.reference],
     ["Reason / Symptoms", appt.reason],
   ].filter(([, v]) => v);
+
+  // Payment fields are optional (older appointments may not have them).
+  const refund = appt.refundStatus && String(appt.refundStatus).toUpperCase() !== "NONE"
+    ? String(appt.refundStatus).toUpperCase() : null;
+  const payment = [
+    ["Amount paid / payable", appt.amount != null ? formatMoney(appt.amount) : null],
+    ["Discount", appt.discount ? `−${formatMoney(appt.discount)}` : null],
+    ["Promo code", appt.promoCode],
+    ["Payment method", appt.paymentMethod],
+    ["Paid at", appt.paidAt ? formatDate(appt.paidAt) : null],
+    ["Refund status", refund],
+  ].filter(([, v]) => v);
+
   return (
     <article className="card rounded-2xl !p-4 shadow-md">
       <div className="flex flex-wrap items-start justify-between gap-2">
@@ -25,20 +38,32 @@ export default function AppointmentCard({ appt, showPatient = false, actions }) 
             <p className="text-sm text-slate-500">Account: {appt.patient.name} ({appt.patient.email})</p>
           )}
         </div>
-        <div className="flex gap-1.5">
+        <div className="flex flex-wrap gap-1.5">
           <StatusBadge value={appt.status} />
           <StatusBadge value={appt.paymentStatus} />
+          {refund && <StatusBadge value={refund} />}
         </div>
       </div>
       <p className="mt-2 text-sm font-medium text-slate-600">
         {formatDate(appt.date)} · {appt.timeSlot}
-        {appt.doctor?.fee != null && <> · Fee ৳{appt.doctor.fee}</>}
+        {appt.doctor?.fee != null && <> · Fee {formatMoney(appt.doctor.fee)}</>}
+        {appt.amount != null && <> · Amount {formatMoney(appt.amount)}</>}
       </p>
       {details.length > 0 && (
         <dl className="mt-3 grid gap-2 rounded-xl bg-slate-50 p-3 text-sm sm:grid-cols-2">
           {details.map(([label, value]) => (
             <div key={label}>
               <dt className="text-xs font-semibold uppercase tracking-wide text-slate-400">{label}</dt>
+              <dd className="font-medium text-slate-700">{value}</dd>
+            </div>
+          ))}
+        </dl>
+      )}
+      {payment.length > 0 && (
+        <dl className="mt-3 grid gap-2 rounded-xl bg-brand-50/70 p-3 text-sm sm:grid-cols-3">
+          {payment.map(([label, value]) => (
+            <div key={label}>
+              <dt className="text-xs font-semibold uppercase tracking-wide text-brand-700/70">{label}</dt>
               <dd className="font-medium text-slate-700">{value}</dd>
             </div>
           ))}
