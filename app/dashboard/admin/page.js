@@ -75,6 +75,9 @@ function AdminDashboard() {
   const [editingOffer, setEditingOffer] = useState(null);
   const [noticeForm, setNoticeForm] = useState(EMPTY_NOTICE);
   const [editingNotice, setEditingNotice] = useState(null);
+  const [editingDoctor, setEditingDoctor] = useState(null);
+  const [doctorForm, setDoctorForm] = useState({ specialty: "", bio: "", fee: "", experience: "", location: "", availableDays: "" });
+  const [doctorSpecialty, setDoctorSpecialty] = useState("");
   const [saving, setSaving] = useState(false);
 
   const load = useCallback(async () => {
@@ -174,6 +177,35 @@ function AdminDashboard() {
     && (!payFilter || String(t.paymentStatus || "").toUpperCase() === payFilter)
     && (!refundFilter || String(t.refundStatus || "NONE").toUpperCase() === refundFilter));
 
+  // ---- Doctors table (inside admin panel) ----
+  const doctorSpecialties = [...new Set(doctors.map((d) => d.specialty).filter(Boolean))].sort();
+  const visibleDoctors = doctors.filter(match)
+    .filter((d) => !doctorSpecialty || d.specialty === doctorSpecialty);
+  function startEditDoctor(d) {
+    setEditingDoctor(d.id);
+    setDoctorForm({
+      specialty: d.specialty || "", bio: d.bio || "", fee: d.fee ?? "",
+      experience: d.experience ?? "", location: d.location || "",
+      availableDays: Array.isArray(d.availableDays) ? d.availableDays.join(", ") : (d.availableDays || ""),
+    });
+  }
+  async function saveDoctor(e) {
+    e.preventDefault();
+    if (!doctorForm.specialty.trim()) return setNotice("Specialty is required.");
+    if (!doctorForm.fee || Number(doctorForm.fee) <= 0) return setNotice("Fee must be a positive number.");
+    setSaving(true);
+    try {
+      await api(`/api/doctors/${editingDoctor}`, { method: "PATCH", body: {
+        specialty: doctorForm.specialty.trim(), bio: doctorForm.bio.trim(),
+        fee: Number(doctorForm.fee), experience: Number(doctorForm.experience) || 0,
+        location: doctorForm.location.trim(), availableDays: doctorForm.availableDays.trim(),
+      } });
+      setNotice("Doctor profile updated.");
+      setEditingDoctor(null);
+      await load();
+    } catch (err) { setNotice(err.message); } finally { setSaving(false); }
+  }
+
   // ---- Offers / Notices CRUD ----
   async function saveOffer(e) {
     e.preventDefault();
@@ -235,7 +267,6 @@ function AdminDashboard() {
     { label: "Appointments", icon: "calendar", active: tab === "appointments", badge: appointments.length, onClick: () => setTab("appointments") },
     { label: "Payments", icon: "card", active: tab === "payments", badge: payments.length, onClick: () => setTab("payments") },
     { label: "Inbox", icon: "inbox", active: tab === "inbox", badge: (newsletter.length + contactMessages.length) || undefined, onClick: () => setTab("inbox") },
-    { label: "Find a Doctor", icon: "search", href: "/doctors" },
   ];
 
   const followUpSection = (kind, title, hint, list) => (
@@ -451,39 +482,73 @@ function AdminDashboard() {
             </div>
           )
         ) : tab === "doctors" ? (
-          doctors.filter(match).length === 0 ? <Empty title="No doctors found" hint="Doctor profiles will appear here for feature / approve control." /> : (
-            <div className="card overflow-x-auto !p-0">
-              <table className="w-full min-w-[720px] text-left text-sm">
-                <thead className="bg-brand-50 text-brand-800"><tr>
-                  <th className="px-4 py-3">Doctor</th><th className="px-4 py-3">Specialty</th><th className="px-4 py-3">Fee</th>
-                  <th className="px-4 py-3">Featured</th><th className="px-4 py-3">Approved</th>
-                </tr></thead>
-                <tbody>
-                  {doctors.filter(match).map((d) => (
-                    <tr key={d.id} className="border-t border-slate-100 hover:bg-slate-50">
-                      <td className="px-4 py-3 font-medium">{d.user?.name || d.name || "Doctor"}<span className="block text-xs font-normal text-slate-400">{d.user?.email || ""}</span></td>
-                      <td className="px-4 py-3">{d.specialty || "-"}</td>
-                      <td className="px-4 py-3 font-semibold">{formatMoney(d.fee ?? 0)}</td>
-                      <td className="px-4 py-3">
-                        <button className={d.isFeatured ? "btn btn-sm" : "btn-outline btn-sm"} disabled={busyId === d.id}
-                          onClick={() => act(d.id, () => api(`/api/admin/doctors/${d.id}`, { method: "PATCH", body: { isFeatured: !d.isFeatured } }),
-                            d.isFeatured ? "Removed from featured." : "Doctor featured on home page.")}>
-                          {d.isFeatured ? "★ Featured" : "☆ Feature"}
-                        </button>
-                      </td>
-                      <td className="px-4 py-3">
-                        <button className={d.isApproved ? "btn btn-sm" : "btn-outline btn-sm"} disabled={busyId === d.id}
-                          onClick={() => act(d.id, () => api(`/api/admin/doctors/${d.id}`, { method: "PATCH", body: { isApproved: !d.isApproved } }),
-                            d.isApproved ? "Doctor unapproved (hidden)." : "Doctor approved.")}>
-                          {d.isApproved ? "✓ Approved" : "Approve"}
-                        </button>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+          <div className="space-y-4">
+            <div className="flex flex-wrap items-end justify-between gap-3">
+              <div>
+                <h3 className="font-bold text-slate-900">Doctors <span className="badge bg-brand-50 text-brand-700">{visibleDoctors.length}</span></h3>
+                <p className="text-sm text-slate-500">{doctors.filter((d) => d.isApproved).length} approved · {doctors.filter((d) => d.isFeatured).length} featured · {doctors.filter((d) => !d.isApproved).length} waiting approval. Manage here — no need to leave the admin panel.</p>
+              </div>
+              <select className="input !w-auto !py-1.5" value={doctorSpecialty} onChange={(e) => setDoctorSpecialty(e.target.value)} aria-label="Filter by specialty">
+                <option value="">All specialties</option>
+                {doctorSpecialties.map((sp) => <option key={sp} value={sp}>{sp}</option>)}
+              </select>
             </div>
-          )
+            {editingDoctor && (
+              <form onSubmit={saveDoctor} className="card grid gap-4 sm:grid-cols-2 lg:grid-cols-3" noValidate>
+                <h4 className="font-bold text-slate-900 sm:col-span-2 lg:col-span-3">Edit Doctor Profile</h4>
+                <div><label className="label">Specialty *</label><input className="input" value={doctorForm.specialty} onChange={(e) => setDoctorForm({ ...doctorForm, specialty: e.target.value })} /></div>
+                <div><label className="label">Fee (৳) *</label><input type="number" min="1" className="input" value={doctorForm.fee} onChange={(e) => setDoctorForm({ ...doctorForm, fee: e.target.value })} /></div>
+                <div><label className="label">Experience (years)</label><input type="number" min="0" className="input" value={doctorForm.experience} onChange={(e) => setDoctorForm({ ...doctorForm, experience: e.target.value })} /></div>
+                <div><label className="label">Location</label><input className="input" value={doctorForm.location} onChange={(e) => setDoctorForm({ ...doctorForm, location: e.target.value })} /></div>
+                <div><label className="label">Available days</label><input className="input" placeholder="Saturday, Sunday" value={doctorForm.availableDays} onChange={(e) => setDoctorForm({ ...doctorForm, availableDays: e.target.value })} /></div>
+                <div><label className="label">Bio</label><input className="input" value={doctorForm.bio} onChange={(e) => setDoctorForm({ ...doctorForm, bio: e.target.value })} /></div>
+                <div className="flex gap-2 sm:col-span-2 lg:col-span-3">
+                  <button className="btn" disabled={saving}>{saving ? "Saving..." : "Save Doctor"}</button>
+                  <button type="button" className="btn-outline" onClick={() => setEditingDoctor(null)}>Cancel</button>
+                </div>
+              </form>
+            )}
+            {visibleDoctors.length === 0 ? <Empty title="No doctors found" hint="Doctor profiles will appear here for edit / approve / feature control." /> : (
+              <div className="card overflow-x-auto !p-0">
+                <table className="w-full min-w-[980px] text-left text-sm">
+                  <thead className="bg-brand-50 text-brand-800"><tr>
+                    <th className="px-4 py-3">Doctor</th><th className="px-4 py-3">Specialty</th><th className="px-4 py-3">Fee</th>
+                    <th className="px-4 py-3">Experience</th><th className="px-4 py-3">Location / Days</th><th className="px-4 py-3">Appointments</th>
+                    <th className="px-4 py-3">Status</th><th className="px-4 py-3">Actions</th>
+                  </tr></thead>
+                  <tbody>
+                    {visibleDoctors.map((d) => (
+                      <tr key={d.id} className="border-t border-slate-100 hover:bg-slate-50">
+                        <td className="px-4 py-3 font-medium">{d.user?.name || d.name || "Doctor"}
+                          <span className="block text-xs font-normal text-slate-400">{d.user?.email || ""}{d.user?.phone ? ` · ${d.user.phone}` : ""}</span></td>
+                        <td className="px-4 py-3">{d.specialty || "-"}</td>
+                        <td className="px-4 py-3 font-semibold">{formatMoney(d.fee ?? 0)}</td>
+                        <td className="px-4 py-3">{d.experience ?? "-"} yrs</td>
+                        <td className="px-4 py-3">{d.location || "-"}<span className="block text-xs text-slate-400">{Array.isArray(d.availableDays) ? d.availableDays.join(", ") : (d.availableDays || "")}</span></td>
+                        <td className="px-4 py-3">{d._count?.appointments ?? "-"}</td>
+                        <td className="px-4 py-3"><span className="flex flex-wrap gap-1">
+                          {d.isApproved ? <span className="badge bg-emerald-100 text-emerald-800">APPROVED</span> : <span className="badge bg-amber-100 text-amber-800">PENDING</span>}
+                          {d.isFeatured && <span className="badge bg-brand-50 text-brand-700">★ FEATURED</span>}
+                          {d.user?.isBlocked && <span className="badge bg-red-100 text-red-700">BLOCKED</span>}
+                        </span></td>
+                        <td className="px-4 py-3"><span className="flex flex-wrap gap-1.5">
+                          <button className="btn-outline btn-sm" disabled={busyId === d.id} onClick={() => startEditDoctor(d)}>Edit</button>
+                          <button className={d.isFeatured ? "btn btn-sm" : "btn-outline btn-sm"} disabled={busyId === d.id}
+                            onClick={() => act(d.id, () => api(`/api/admin/doctors/${d.id}`, { method: "PATCH", body: { isFeatured: !d.isFeatured } }),
+                              d.isFeatured ? "Removed from featured." : "Doctor featured.")}>{d.isFeatured ? "★ Featured" : "☆ Feature"}</button>
+                          <button className={d.isApproved ? "btn btn-sm" : "btn-outline btn-sm"} disabled={busyId === d.id}
+                            onClick={() => act(d.id, () => api(`/api/admin/doctors/${d.id}`, { method: "PATCH", body: { isApproved: !d.isApproved } }),
+                              d.isApproved ? "Doctor unapproved (hidden)." : "Doctor approved.")}>{d.isApproved ? "✓ Approved" : "Approve"}</button>
+                          <button className="btn-danger btn-sm" disabled={busyId === d.id}
+                            onClick={() => { if (confirm(`Delete doctor profile of ${d.user?.name || "this doctor"}?`)) act(d.id, () => api(`/api/doctors/${d.id}`, { method: "DELETE" }), "Doctor profile deleted."); }}>Delete</button>
+                        </span></td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
         ) : tab === "offers" ? (
           <div className="grid items-start gap-6 lg:grid-cols-5">
             <form onSubmit={saveOffer} className="card space-y-4 lg:col-span-2" noValidate>

@@ -25,18 +25,24 @@ function DoctorDashboard() {
   const [section, setSection] = useState("overview");
   const [earnings, setEarnings] = useState({ summary: {}, transactions: [] });
   const [query, setQuery] = useState("");
+  const [colleagues, setColleagues] = useState([]);
+  const [colleagueQuery, setColleagueQuery] = useState("");
+  const [colleagueSpecialty, setColleagueSpecialty] = useState("");
 
   const load = useCallback(async () => {
     setLoading(true);
     setError("");
     try {
-      const [statsRes, apptRes, payRes, doctorsRes] = await Promise.allSettled([
+      const [statsRes, apptRes, payRes, doctorsRes, colleaguesRes] = await Promise.allSettled([
         api("/api/dashboard/stats"),
         api("/api/appointments/my"),
         api("/api/payments/my"),
         // Find my own profile: search by my name, then match by email.
         api(`/api/doctors?search=${encodeURIComponent(user?.name || "")}&limit=50`),
+        // Colleagues table inside the panel: every listed doctor, incl. me.
+        api("/api/doctors?limit=50"),
       ]);
+      if (colleaguesRes.status === "fulfilled") setColleagues(asList(colleaguesRes.value));
       if (apptRes.status === "rejected") throw apptRes.reason;
       setAppointments(asList(apptRes.value));
       if (statsRes.status === "fulfilled") setStats(unwrap(statsRes.value));
@@ -180,6 +186,22 @@ function DoctorDashboard() {
   const visible = q ? appointments.filter((a) => JSON.stringify(a).toLowerCase().includes(q)) : appointments;
   const go = (id) => { setSection(id); document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" }); };
 
+  // Colleagues: relevant (same specialty) first, then featured; always include
+  // my own profile even if it is not approved/listed yet.
+  const colleagueSpecialties = [...new Set(colleagues.map((d) => d.specialty).filter(Boolean))].sort();
+  const allColleagues = profile && !colleagues.some((d) => d.id === profile.id)
+    ? [{ ...profile, user: profile.user || { name: user?.name, email: user?.email } }, ...colleagues]
+    : colleagues;
+  const cq = colleagueQuery.trim().toLowerCase();
+  const visibleColleagues = allColleagues
+    .filter((d) => !colleagueSpecialty || d.specialty === colleagueSpecialty)
+    .filter((d) => !cq || JSON.stringify(d).toLowerCase().includes(cq))
+    .sort((a, b) => {
+      const rel = (d) => (profile?.specialty && d.specialty === profile.specialty ? 0 : 1);
+      return rel(a) - rel(b) || (b.isFeatured ? 1 : 0) - (a.isFeatured ? 1 : 0);
+    });
+  const isMe = (d) => d.user?.email === user?.email || (profile && d.id === profile.id);
+
   return (
     <DashboardShell
       title="Doctor Dashboard"
@@ -190,7 +212,7 @@ function DoctorDashboard() {
         { label: "Appointment Requests", icon: "calendar", active: section === "requests", badge: appointments.length, onClick: () => go("requests") },
         { label: "Earnings", icon: "ledger", active: section === "earnings", onClick: () => go("earnings") },
         { label: "My Profile", icon: "profile", active: section === "profile", onClick: () => go("profile") },
-        { label: "Find a Doctor", icon: "search", href: "/doctors" },
+        { label: "Doctors / Colleagues", icon: "users", active: section === "colleagues", badge: allColleagues.length || undefined, onClick: () => go("colleagues") },
       ]}
     >
       <section id="overview" className="scroll-mt-24">
@@ -214,7 +236,7 @@ function DoctorDashboard() {
                   { label: "Appointment Requests", onClick: () => go("requests") },
                   { label: "My Profile", onClick: () => go("profile") },
                   { label: "Earnings", onClick: () => go("earnings") },
-                  { label: "View Public Doctors", href: "/doctors" },
+                  { label: "Doctors / Colleagues", onClick: () => go("colleagues") },
                 ]} />
               </div>
               <div className="grid items-start gap-6 lg:grid-cols-2">
@@ -260,7 +282,7 @@ function DoctorDashboard() {
 
         <section id="profile" className="card scroll-mt-24 rounded-2xl shadow-md lg:col-span-2">
           <h2 className="text-lg font-bold text-slate-900">{profile ? "Edit My Doctor Profile" : "Create My Doctor Profile"}</h2>
-          <p className="mt-1 text-sm text-slate-500">This is what patients see on the home page.</p>
+          <p className="mt-1 text-sm text-slate-500">This is what patients see on the Doctors page.</p>
           <form onSubmit={saveProfile} className="mt-4 space-y-4" noValidate>
             <div>
               <label className="label" htmlFor="specialty">Specialty *</label>
@@ -306,6 +328,52 @@ function DoctorDashboard() {
           </form>
         </section>
       </div>
+
+      <section id="colleagues" className="scroll-mt-24">
+        <div className="mt-10 flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <h2 className="text-lg font-bold text-slate-900">Doctors / Colleagues</h2>
+            <p className="text-sm text-slate-500">Search other doctors on ShebaCare — including yourself. {profile?.specialty ? `Relevant ${profile.specialty} doctors are shown first.` : ""}</p>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <input className="input !w-56 !py-1.5" placeholder="Search name, specialty, location..." value={colleagueQuery}
+              onChange={(e) => setColleagueQuery(e.target.value)} aria-label="Search colleagues" />
+            <select className="input !w-auto !py-1.5" value={colleagueSpecialty} onChange={(e) => setColleagueSpecialty(e.target.value)} aria-label="Filter colleagues by specialty">
+              <option value="">All specialties</option>
+              {colleagueSpecialties.map((sp) => <option key={sp} value={sp}>{sp}</option>)}
+            </select>
+          </div>
+        </div>
+        <div className="card mt-4 overflow-x-auto !p-0">
+          {loading ? <p className="px-4 py-10 text-center text-sm text-slate-500">Loading doctors...</p>
+            : visibleColleagues.length === 0 ? <p className="px-4 py-10 text-center text-sm text-slate-500">No doctors match your search.</p>
+            : (
+              <table className="w-full min-w-[820px] text-left text-sm">
+                <thead className="bg-brand-50 text-brand-800"><tr>
+                  <th className="px-4 py-3">Doctor</th><th className="px-4 py-3">Specialty</th><th className="px-4 py-3">Fee</th>
+                  <th className="px-4 py-3">Experience</th><th className="px-4 py-3">Location / Days</th><th className="px-4 py-3">Profile</th>
+                </tr></thead>
+                <tbody>
+                  {visibleColleagues.map((d) => (
+                    <tr key={d.id} className={`border-t border-slate-100 hover:bg-slate-50 ${isMe(d) ? "bg-brand-50/60" : ""}`}>
+                      <td className="px-4 py-3 font-medium">{d.user?.name || d.name || "Doctor"}
+                        {isMe(d) && <span className="badge ml-2 bg-brand-600 text-white">YOU</span>}
+                        {d.isFeatured && <span className="badge ml-1 bg-brand-50 text-brand-700">★ FEATURED</span>}
+                        <span className="block text-xs font-normal text-slate-400">{d.user?.email || ""}</span></td>
+                      <td className="px-4 py-3">{d.specialty || "-"}</td>
+                      <td className="px-4 py-3 font-semibold">{formatMoney(d.fee ?? 0)}</td>
+                      <td className="px-4 py-3">{d.experience ?? "-"} yrs</td>
+                      <td className="px-4 py-3">{d.location || "-"}<span className="block text-xs text-slate-400">{Array.isArray(d.availableDays) ? d.availableDays.join(", ") : (d.availableDays || "")}</span></td>
+                      <td className="px-4 py-3">{isMe(d)
+                        ? <button className="btn-outline btn-sm" onClick={() => go("profile")}>Edit My Profile</button>
+                        : <a className="btn-outline btn-sm" href={`/doctors/${d.id}`}>View Profile</a>}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            )}
+        </div>
+      </section>
 
       <section id="earnings" className="scroll-mt-24">
         <h2 className="mt-10 text-lg font-bold text-slate-900">Earnings Summary</h2>

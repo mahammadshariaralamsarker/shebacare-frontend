@@ -14,7 +14,7 @@ export default function PaymentCancelPage() {
         </p>
         <div className="mt-6 flex justify-center gap-3">
           <Link href="/my-appointments" className="btn">Go to My Appointments</Link>
-          <Link href="/" className="btn-outline">Find a Doctor</Link>
+          <Link href="/doctors" className="btn-outline">Find a Doctor</Link>
         </div>
       </div>
     </div>

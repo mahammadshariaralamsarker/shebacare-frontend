@@ -112,7 +112,7 @@ export default function DoctorDetailsPage() {
     return (
       <div className="container-x py-10">
         <ErrorBox message={error || "Doctor not found."} />
-        <Link href="/" className="btn-outline mt-4">Back to doctors</Link>
+        <Link href="/doctors" className="btn-outline mt-4">Back to doctors</Link>
       </div>
     );
   }
@@ -125,7 +125,7 @@ export default function DoctorDetailsPage() {
 
   return (
     <div className="container-x py-10">
-      <Link href="/" className="text-sm font-medium text-brand-700 hover:underline">← All doctors</Link>
+      <Link href="/doctors" className="text-sm font-medium text-brand-700 hover:underline">← All doctors</Link>
       <div className="mt-4 grid gap-6 lg:grid-cols-5">
         <section className="card lg:col-span-3">
           <div className="flex items-start gap-4">
