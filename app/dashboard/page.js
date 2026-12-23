@@ -4,7 +4,8 @@ import Link from "next/link";
 import PrivateRoute from "@/components/PrivateRoute";
 import AppointmentCard from "@/components/AppointmentCard";
 import DashboardShell from "@/components/DashboardShell";
-import { Empty, ErrorBox, Loading, StatCards, StatusBadge, formatDate, formatMoney } from "@/components/ui";
+import { Empty, ErrorBox, Loading, StatusBadge, formatDate, formatMoney } from "@/components/ui";
+import { BarChart, OverviewCards, QuickActions, RecentAppointments, statusRows } from "@/components/Overview";
 import { api, asList, unwrap } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 
@@ -93,6 +94,21 @@ function PatientDashboard() {
   const totalDiscount = myPayments.summary.totalDiscount
     ?? myPayments.transactions.reduce((sum, t) => sum + (Number(t.discount) || 0), 0);
 
+  // ---- Overview numbers (derived from the real lists, stats as a hint) ----
+  const statusOf = (a) => String(a?.status || "").toUpperCase();
+  const todayStart = new Date(); todayStart.setHours(0, 0, 0, 0);
+  const apptTime = (a) => { const t = new Date(a?.date).getTime(); return Number.isNaN(t) ? Infinity : t; };
+  const active = appointments.filter((a) => ["PENDING", "APPROVED", "CONFIRMED"].includes(statusOf(a)));
+  const futureActive = active.filter((a) => apptTime(a) >= todayStart.getTime());
+  // Prefer future active bookings; fall back to any active one so the list
+  // is never misleadingly empty when a booking date has just passed.
+  const upcoming = [...(futureActive.length ? futureActive : active)]
+    .sort((a, b) => apptTime(a) - apptTime(b)).slice(0, 5);
+  const recent = [...appointments]
+    .sort((a, b) => new Date(b.createdAt || b.date || 0) - new Date(a.createdAt || a.date || 0))
+    .slice(0, 5);
+  const completedCount = appointments.filter((a) => statusOf(a) === "COMPLETED").length;
+
   const q = query.trim().toLowerCase();
   const visible = q ? appointments.filter((a) => JSON.stringify(a).toLowerCase().includes(q)) : appointments;
   const go = (id) => { setSection(id); document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" }); };
@@ -102,17 +118,49 @@ function PatientDashboard() {
       title="My Dashboard"
       subtitle={`Welcome, ${user?.name || ""}. Track and pay for your appointments.`}
       search={query} onSearch={setQuery} searchPlaceholder="Search appointments..."
-      action={<Link href="/" className="btn !rounded-full">Book New Appointment</Link>}
+      action={<Link href="/doctors" className="btn !rounded-full">Book New Appointment</Link>}
       nav={[
         { label: "Overview", icon: "overview", active: section === "overview", onClick: () => go("overview") },
         { label: "My Appointments", icon: "calendar", active: section === "appointments", badge: appointments.length, onClick: () => go("appointments") },
         { label: "Payment History", icon: "card", active: section === "payments", badge: myPayments.transactions.length || undefined, onClick: () => go("payments") },
-        { label: "Book Appointment", icon: "plus", href: "/" },
-        { label: "Find a Doctor", icon: "search", href: "/" },
+        { label: "Book Appointment", icon: "plus", href: "/doctors" },
+        { label: "Find a Doctor", icon: "search", href: "/doctors" },
       ]}
     >
       <section id="overview" className="scroll-mt-24">
-        <StatCards stats={stats} />
+        <h2 className="text-xl font-bold text-slate-900">Hello{user?.name ? `, ${user.name}` : ""} 👋</h2>
+        <p className="mt-0.5 text-sm text-slate-500">Here is a quick look at your appointments and payments.</p>
+        {loading ? <Loading text="Loading your overview..." />
+          : error ? null /* the appointments section below shows the error + retry */
+          : (
+            <div className="mt-4 space-y-6">
+              <OverviewCards items={[
+                { label: "Total Appointments", value: stats?.totalAppointments ?? appointments.length },
+                { label: "Upcoming", value: futureActive.length || active.length, hint: "Pending / approved" },
+                { label: "Completed", value: stats?.completed ?? completedCount },
+                { label: "Total Paid", value: formatMoney(totalPaid), hint: `${paidTx.length} paid appointment${paidTx.length === 1 ? "" : "s"}` },
+                { label: "Discount Saved", value: formatMoney(totalDiscount), hint: "From offers / promo codes" },
+              ]} />
+              <div className="grid items-start gap-6 lg:grid-cols-2">
+                <BarChart title="Appointments by Status" rows={statusRows(appointments)}
+                  emptyText="No appointments yet — book your first slot to see it here." />
+                <QuickActions items={[
+                  { label: "Book Appointment", href: "/doctors" },
+                  { label: "View Offers", href: "/offers" },
+                  { label: "FAQ", href: "/faq" },
+                  { label: "Payment History", onClick: () => go("payments") },
+                ]} />
+              </div>
+              <div className="grid items-start gap-6 lg:grid-cols-2">
+                <RecentAppointments title="Upcoming Appointments" items={upcoming}
+                  emptyText="No upcoming appointments. Find a doctor and book a slot."
+                  renderMeta={(a) => a.doctor?.specialty || ""} />
+                <RecentAppointments title="Recent Appointments" items={recent}
+                  emptyText="No appointments yet."
+                  renderMeta={(a) => a.doctor?.specialty || ""} />
+              </div>
+            </div>
+          )}
       </section>
       {notice && <p className="mt-4 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-800">{notice}</p>}
 

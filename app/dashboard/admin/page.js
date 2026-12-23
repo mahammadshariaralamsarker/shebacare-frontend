@@ -4,6 +4,7 @@ import PrivateRoute from "@/components/PrivateRoute";
 import AppointmentCard from "@/components/AppointmentCard";
 import DashboardShell from "@/components/DashboardShell";
 import { Empty, ErrorBox, Loading, StatusBadge, formatDate, formatMoney } from "@/components/ui";
+import { BarChart, OverviewCards, QuickActions, RecentAppointments } from "@/components/Overview";
 import { api, asList, unwrap } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 
@@ -153,7 +154,19 @@ function AdminDashboard() {
     appointments.forEach((a) => { const k = String(a.status || "UNKNOWN").toUpperCase(); counts[k] = (counts[k] || 0) + 1; });
     return Object.entries(counts);
   })();
-  const maxStatus = Math.max(1, ...byStatus.map(([, v]) => Number(v) || 0));
+  // ---- Extra overview numbers (ledger / offers / follow-ups / inbox) ----
+  const activeOffers = offers.filter((o) => o.isActive).length;
+  const followUpsPending = followups.upcomingTomorrow.length + followups.unpaid.length + followups.completedFollowUp.length;
+  const inboxTotal = newsletter.length + contactMessages.length;
+  const perDoctorRows = [...ledger.perDoctor]
+    .sort((a, b) => (Number(b.earnings) || 0) - (Number(a.earnings) || 0))
+    .slice(0, 6)
+    .map((d) => ({ label: d.name || "Doctor", value: Number(d.earnings) || 0, display: formatMoney(d.earnings ?? 0) }));
+  const withPatientTitle = (a) => ({ ...a, title: a.patientName || a.patient?.name || "Patient" });
+  const recentAppointments = [...appointments]
+    .sort((a, b) => new Date(b.createdAt || b.date || 0) - new Date(a.createdAt || a.date || 0))
+    .slice(0, 6).map(withPatientTitle);
+  const tomorrowList = followups.upcomingTomorrow.slice(0, 6).map(withPatientTitle);
 
   // ---- Ledger filtering ----
   const transactions = ledger.transactions.filter((t) =>
@@ -222,7 +235,7 @@ function AdminDashboard() {
     { label: "Appointments", icon: "calendar", active: tab === "appointments", badge: appointments.length, onClick: () => setTab("appointments") },
     { label: "Payments", icon: "card", active: tab === "payments", badge: payments.length, onClick: () => setTab("payments") },
     { label: "Inbox", icon: "inbox", active: tab === "inbox", badge: (newsletter.length + contactMessages.length) || undefined, onClick: () => setTab("inbox") },
-    { label: "Find a Doctor", icon: "search", href: "/" },
+    { label: "Find a Doctor", icon: "search", href: "/doctors" },
   ];
 
   const followUpSection = (kind, title, hint, list) => (
@@ -286,30 +299,37 @@ function AdminDashboard() {
               ["Revenue (Paid)", formatMoney(revenue)],
               ["Pending Amount", formatMoney(ls.pendingAmount ?? 0)],
             ]} />
-            <section className="card">
-              <h3 className="font-bold text-slate-900">Appointments by Status</h3>
-              {byStatus.length === 0 ? <p className="mt-2 text-sm text-slate-500">No appointment data yet.</p> : (
-                <div className="mt-4 space-y-3">
-                  {byStatus.map(([status, count]) => (
-                    <div key={status} className="flex items-center gap-3 text-sm">
-                      <span className="w-28 shrink-0"><StatusBadge value={status} /></span>
-                      <div className="h-3 flex-1 overflow-hidden rounded-full bg-slate-100">
-                        <div className="h-full rounded-full bg-brand-500" style={{ width: `${Math.round(((Number(count) || 0) / maxStatus) * 100)}%` }} />
-                      </div>
-                      <span className="w-10 text-right font-semibold text-slate-700">{count}</span>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </section>
-            <section className="card">
-              <h3 className="font-bold text-slate-900">Quick Links</h3>
-              <div className="mt-3 flex flex-wrap gap-2">
-                {[["ledger", "Ledger / Taka Hisab"], ["offers", "Manage Offers"], ["notices", "Manage Notices"], ["followup", "Mail Follow-up"], ["doctors", "Feature / Approve Doctors"]].map(([t, label]) => (
-                  <button key={t} className="btn-outline btn-sm" onClick={() => setTab(t)}>{label}</button>
-                ))}
-              </div>
-            </section>
+            <OverviewCards items={[
+              { label: "Today's Income", value: formatMoney(ls.todayIncome ?? 0) },
+              { label: "This Month Income", value: formatMoney(ls.monthIncome ?? 0) },
+              { label: "Pending Amount", value: formatMoney(ls.pendingAmount ?? 0), hint: `${ls.unpaidCount ?? 0} unpaid booking${(ls.unpaidCount ?? 0) === 1 ? "" : "s"}` },
+              { label: "Active Offers", value: activeOffers, hint: `${offers.length} offer${offers.length === 1 ? "" : "s"} total` },
+              { label: "Follow-ups Pending", value: followUpsPending, hint: `${followups.upcomingTomorrow.length} tomorrow · ${followups.unpaid.length} unpaid` },
+              { label: "Inbox", value: inboxTotal, hint: `${contactMessages.length} messages · ${newsletter.length} subscribers` },
+            ]} />
+            <div className="grid items-start gap-6 lg:grid-cols-2">
+              <BarChart title="Appointments by Status"
+                rows={byStatus.map(([status, count]) => ({ label: status, value: Number(count) || 0, display: count }))}
+                emptyText="No appointment data yet." />
+              <BarChart title="Per-Doctor Earnings (Top 6)" rows={perDoctorRows}
+                emptyText="No doctor earnings yet." />
+            </div>
+            <div className="grid items-start gap-6 lg:grid-cols-2">
+              <RecentAppointments title="Recent Appointments" items={recentAppointments}
+                emptyText="No appointments yet."
+                renderMeta={(a) => a.doctor?.user?.name || a.doctor?.name || "Doctor"} />
+              <RecentAppointments title="Upcoming Tomorrow" items={tomorrowList}
+                emptyText="No appointments scheduled for tomorrow."
+                renderMeta={(a) => a.doctor?.user?.name || a.doctor?.name || "Doctor"} />
+            </div>
+            <QuickActions title="Quick Links" items={[
+              { label: "Ledger / Taka Hisab", onClick: () => setTab("ledger") },
+              { label: "Manage Offers", onClick: () => setTab("offers") },
+              { label: "Manage Notices", onClick: () => setTab("notices") },
+              { label: "Mail Follow-up", onClick: () => setTab("followup") },
+              { label: "Feature / Approve Doctors", onClick: () => setTab("doctors") },
+              { label: "Inbox", onClick: () => setTab("inbox") },
+            ]} />
           </div>
         ) : tab === "ledger" ? (
           <div className="space-y-6">

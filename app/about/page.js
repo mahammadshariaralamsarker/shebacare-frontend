@@ -35,7 +35,7 @@ export default function AboutPage() {
             slot, pay online, and the doctor confirms or declines — with every step visible in a dashboard.
           </p>
           <div className="mt-6 flex flex-wrap gap-3">
-            <Link href="/" className="btn bg-white !text-brand-900 hover:bg-brand-50">Find a Doctor</Link>
+            <Link href="/doctors" className="btn bg-white !text-brand-900 hover:bg-brand-50">Find a Doctor</Link>
             <Link href="/contact" className="btn-outline !border-white/40 !bg-transparent !text-white hover:!border-white">Contact Us</Link>
           </div>
         </div>
@@ -83,7 +83,7 @@ export default function AboutPage() {
           </p>
           <div className="mt-6 flex flex-wrap justify-center gap-3">
             <Link href="/register" className="btn bg-white !text-brand-900 hover:bg-brand-50">Create free account</Link>
-            <Link href="/" className="btn-outline !border-white/40 !bg-transparent !text-white hover:!border-white">Browse doctors</Link>
+            <Link href="/doctors" className="btn-outline !border-white/40 !bg-transparent !text-white hover:!border-white">Browse doctors</Link>
           </div>
         </div>
       </section>

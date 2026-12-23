@@ -1,11 +1,11 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { api, asList, asMeta } from "@/lib/api";
+import { useRouter } from "next/navigation";
+import { api, asList, asMeta, unwrap } from "@/lib/api";
 import DoctorCard from "@/components/DoctorCard";
 import { Empty, ErrorBox, Loading, formatDate } from "@/components/ui";
 
-const SPECIALTIES = ["Cardiology", "Dermatology", "Neurology", "Orthopedics", "Pediatrics", "Gynecology", "General Medicine", "Dentistry", "ENT", "Psychiatry"];
 const PAGE_SIZE = 9;
 const SPECIALTY_INFO = {
   Cardiology: ["♥", "Heart, blood pressure & chest pain care"],
@@ -19,6 +19,19 @@ const SPECIALTY_INFO = {
   ENT: ["◐", "Ear, nose & throat treatment"],
   Psychiatry: ["☾", "Mental health & counselling support"],
 };
+function normalizeSpecialties(stats) {
+  const list = Array.isArray(stats?.specialties) ? stats.specialties : [];
+  return list
+    .map((x) => (typeof x === "string" ? { name: x, doctorCount: null } : x))
+    .filter((x) => x && x.name);
+}
+function statValue(stats, loading, error, key) {
+  if (loading) return "…";
+  if (error || !stats) return "—";
+  const v = stats[key];
+  if (Array.isArray(v)) return String(v.length);
+  return v != null ? String(v) : "—";
+}
 const STEPS = [
   ["1", "Find your doctor", "Search by doctor name or specialty, filter by department, and sort by fee or experience — handled on the server for fast results."],
   ["2", "Book a time slot", "Open a doctor profile, choose an available date and time, and add patient details — name, phone, age, gender, address, reference and symptoms."],
@@ -36,14 +49,6 @@ const PANELS = [
   ["Patient Panel", "Book appointments, see upcoming visits, payment status and full booking details in one personal dashboard.", "/register"],
   ["Doctor Panel", "Doctors see appointments with patient details, confirm or complete visits, and manage profile and availability.", "/login"],
   ["Admin Panel", "Admins manage users and roles, block or unblock accounts, and monitor appointments and payments across the platform.", "/login"],
-];
-const FALLBACK_OFFERS = [
-  { id: "fallback-sheba20", title: "ShebaCare Special", description: "Get 20% off on your appointment fee with this promo code.", code: "SHEBA20", discountPercent: 20 },
-  { id: "fallback-first10", title: "First Booking Offer", description: "New to ShebaCare? Enjoy 10% off on your first appointment.", code: "FIRST10", discountPercent: 10 },
-  { id: "fallback-health15", title: "Health Check Offer", description: "Save 15% on your consultation fee — book your slot today.", code: "HEALTH15", discountPercent: 15 },
-];
-const FALLBACK_NOTICES = [
-  { id: "fallback-notice-1", title: "Welcome to ShebaCare", body: "Book appointments online, pay securely, and track your confirmation from your dashboard." },
 ];
 const HEALTH_TIPS = [
   ["💧", "Drink enough water", "Keep a water bottle with you and sip through the day, especially in hot weather."],
@@ -68,6 +73,7 @@ const FAQS = [
 ];
 
 export default function HomePage() {
+  const router = useRouter();
   const [search, setSearch] = useState("");
   const [specialty, setSpecialty] = useState("");
   const [sort, setSort] = useState("newest");
@@ -77,19 +83,52 @@ export default function HomePage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [openFaq, setOpenFaq] = useState(0);
-  const [offers, setOffers] = useState(FALLBACK_OFFERS);
-  const [notices, setNotices] = useState(FALLBACK_NOTICES);
+  const [offers, setOffers] = useState([]);
+  const [offersLoading, setOffersLoading] = useState(true);
+  const [offersError, setOffersError] = useState("");
+  const [notices, setNotices] = useState([]);
+  const [noticesLoading, setNoticesLoading] = useState(true);
+  const [noticesError, setNoticesError] = useState("");
+  const [stats, setStats] = useState(null);
+  const [statsLoading, setStatsLoading] = useState(true);
+  const [statsError, setStatsError] = useState("");
   const [copiedCode, setCopiedCode] = useState("");
   const [newsletterEmail, setNewsletterEmail] = useState("");
   const [newsletterMsg, setNewsletterMsg] = useState("");
   const [newsletterBusy, setNewsletterBusy] = useState(false);
 
-  // Offers & notices come from the admin panel; if the API is unreachable
-  // or empty, the page still shows sensible fallback content.
-  useEffect(() => {
-    api("/api/offers").then((res) => { const list = asList(res); if (list.length) setOffers(list); }).catch(() => {});
-    api("/api/notices").then((res) => { const list = asList(res); if (list.length) setNotices(list); }).catch(() => {});
+  // Stats, offers & notices are live data from the backend / admin panel.
+  // No hardcoded counts or fallback content: each section shows its own
+  // loading / empty / error state.
+  const loadStats = useCallback(async () => {
+    setStatsLoading(true); setStatsError("");
+    try {
+      const res = await api("/api/stats");
+      setStats(unwrap(res));
+    } catch (e) { setStatsError(e.message); } finally { setStatsLoading(false); }
   }, []);
+  const loadOffers = useCallback(async () => {
+    setOffersLoading(true); setOffersError("");
+    try {
+      const res = await api("/api/offers");
+      setOffers(asList(res));
+    } catch (e) { setOffersError(e.message); } finally { setOffersLoading(false); }
+  }, []);
+  const loadNotices = useCallback(async () => {
+    setNoticesLoading(true); setNoticesError("");
+    try {
+      const res = await api("/api/notices");
+      setNotices(asList(res));
+    } catch (e) { setNoticesError(e.message); } finally { setNoticesLoading(false); }
+  }, []);
+  useEffect(() => { loadStats(); loadOffers(); loadNotices(); }, [loadStats, loadOffers, loadNotices]);
+
+  const specialties = normalizeSpecialties(stats);
+  const specialtiesCount = stats?.specialtiesCount ?? (Array.isArray(stats?.specialties) ? stats.specialties.length : null);
+  const specialtyOptions = specialties.length
+    ? specialties.map((x) => x.name)
+    : [...new Set(doctors.map((d) => d.specialty).filter(Boolean))];
+  if (specialty && !specialtyOptions.includes(specialty)) specialtyOptions.unshift(specialty);
 
   async function copyCode(code) {
     try { await navigator.clipboard.writeText(code); setCopiedCode(code); }
@@ -126,11 +165,11 @@ export default function HomePage() {
 
   useEffect(() => { const t = setTimeout(load, 350); return () => clearTimeout(t); }, [load]);
   function change(setter) { return (e) => { setter(e.target.value); setPage(1); }; }
-  function pickSpecialty(s) {
-    setSpecialty(s); setPage(1);
-    document.getElementById("doctors")?.scrollIntoView({ behavior: "smooth" });
+  function submitHeroSearch(e) {
+    e.preventDefault();
+    const q = search.trim();
+    router.push(q ? `/doctors?search=${encodeURIComponent(q)}` : "/doctors");
   }
-  const goDoctors = () => document.getElementById("doctors")?.scrollIntoView({ behavior: "smooth" });
 
   return (
     <div>
@@ -140,12 +179,12 @@ export default function HomePage() {
             <p className="inline-flex rounded-full bg-white/15 px-3 py-1 text-xs font-semibold uppercase tracking-widest text-brand-50">ShebaCare · Doctor Appointment Platform</p>
             <h1 className="mt-4 text-3xl font-extrabold leading-tight sm:text-5xl">Book a doctor appointment in minutes, not hours.</h1>
             <p className="mt-4 max-w-xl text-brand-50/90">Find the right specialist, choose a time that suits you, share your patient details, pay securely online and track confirmation — patient, doctor and admin, all in one place.</p>
-            <form className="mt-6 flex max-w-lg overflow-hidden rounded-xl bg-white p-1.5 shadow-lg" onSubmit={(e) => { e.preventDefault(); goDoctors(); }}>
+            <form className="mt-6 flex max-w-lg overflow-hidden rounded-xl bg-white p-1.5 shadow-lg" onSubmit={submitHeroSearch}>
               <input className="w-full px-3 text-sm text-slate-800 outline-none" placeholder="Search doctor name or specialty…" value={search} onChange={change(setSearch)} aria-label="Search doctors" />
               <button type="submit" className="btn shrink-0">Find a Doctor</button>
             </form>
             <div className="mt-4 flex flex-wrap gap-3">
-              <a href="#doctors" className="btn bg-white !text-brand-900 hover:bg-brand-50">Browse Doctors</a>
+              <Link href="/doctors" className="btn bg-white !text-brand-900 hover:bg-brand-50">Browse Doctors</Link>
               <Link href="/register" className="btn-outline !border-white/40 !bg-transparent !text-white hover:!border-white">Create free account</Link>
             </div>
             <p className="mt-4 text-xs text-brand-50/80">✓ No double-booking &nbsp;·&nbsp; ✓ Secure Stripe payment &nbsp;·&nbsp; ✓ Google login</p>
@@ -166,24 +205,38 @@ export default function HomePage() {
         </div>
       </section>
 
-      {notices.length > 0 && (
-        <section className="bg-amber-50" aria-label="Notices">
-          <div className="container-x space-y-2 py-4">
-            {notices.slice(0, 3).map((n) => (
+      <section className="bg-amber-50" aria-label="Notices">
+        <div className="container-x space-y-2 py-4">
+          {noticesLoading ? (
+            <p className="text-sm text-amber-900">Loading notices…</p>
+          ) : noticesError ? (
+            <p className="text-sm text-amber-900">
+              Notices could not be loaded.{" "}
+              <button onClick={loadNotices} className="font-semibold underline">Try again</button>
+            </p>
+          ) : notices.length === 0 ? (
+            <p className="text-sm text-amber-900">No notices right now.</p>
+          ) : (
+            notices.slice(0, 3).map((n) => (
               <p key={n.id || n.title} className="text-sm text-amber-900">
                 <span className="mr-2 rounded-full bg-amber-200 px-2 py-0.5 text-xs font-bold uppercase tracking-wide">Notice</span>
                 <span className="font-semibold">{n.title}</span>
                 {n.body && <span> — {n.body}</span>}
                 {n.createdAt && <span className="text-amber-700"> ({formatDate(n.createdAt)})</span>}
               </p>
-            ))}
-          </div>
-        </section>
-      )}
+            ))
+          )}
+        </div>
+      </section>
 
       <section className="border-b border-slate-200 bg-white">
         <div className="container-x grid grid-cols-2 gap-4 py-8 text-center lg:grid-cols-4">
-          {[[meta.total != null ? String(meta.total) : "—", "Doctors listed"], [String(SPECIALTIES.length), "Specialties covered"], ["3", "Role dashboards — patient, doctor, admin"], ["24/7", "Online booking, anytime"]].map(([v, l]) => (
+          {[
+            [statValue(stats, statsLoading, statsError, "doctors"), "Doctors listed"],
+            [statsLoading ? "…" : statsError || specialtiesCount == null ? "—" : String(specialtiesCount), "Specialties covered"],
+            [statValue(stats, statsLoading, statsError, "appointments"), "Appointments booked"],
+            [statValue(stats, statsLoading, statsError, "offers"), "Active offers"],
+          ].map(([v, l]) => (
             <div key={l}><p className="text-3xl font-extrabold text-brand-700">{v}</p><p className="mt-1 text-sm text-slate-500">{l}</p></div>
           ))}
         </div>
@@ -205,16 +258,30 @@ export default function HomePage() {
       <section className="bg-brand-50/60 py-14">
         <div className="container-x">
           <h2 className="text-2xl font-bold text-slate-900 sm:text-3xl">Browse by specialty</h2>
-          <p className="mt-2 max-w-xl text-sm text-slate-500">Tap a department to instantly filter the doctor list below.</p>
-          <div className="mt-8 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
-            {SPECIALTIES.map((s) => (
-              <button key={s} onClick={() => pickSpecialty(s)} className={`card !p-4 text-left transition hover:-translate-y-0.5 hover:shadow-lg ${specialty === s ? "!border-brand-500 ring-2 ring-brand-100" : ""}`}>
-                <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-brand-50 text-lg text-brand-700">{SPECIALTY_INFO[s][0]}</span>
-                <p className="mt-2 font-bold text-slate-900">{s}</p><p className="mt-0.5 text-xs text-slate-500">{SPECIALTY_INFO[s][1]}</p>
-              </button>
-            ))}
+          <p className="mt-2 max-w-xl text-sm text-slate-500">Tap a department to see the doctors available in it.</p>
+          <div className="mt-8">
+            {statsLoading ? <Loading text="Loading specialties..." />
+              : statsError ? <ErrorBox message={statsError} onRetry={loadStats} />
+              : specialties.length === 0 ? <Empty title="No specialties yet" hint="Specialties will appear here once doctors are listed on ShebaCare." />
+              : (
+                <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
+                  {specialties.map((sp) => {
+                    const [icon, desc] = SPECIALTY_INFO[sp.name] || ["✦", `Specialist doctors for ${sp.name} care`];
+                    const count = sp.doctorCount ?? sp.count ?? null;
+                    return (
+                      <Link key={sp.name} href={`/doctors?specialty=${encodeURIComponent(sp.name)}`}
+                        className="card block !p-4 text-left transition hover:-translate-y-0.5 hover:shadow-lg">
+                        <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-brand-50 text-lg text-brand-700">{icon}</span>
+                        <p className="mt-2 font-bold text-slate-900">{sp.name}</p>
+                        <p className="mt-0.5 text-xs text-slate-500">{desc}</p>
+                        {count != null && <p className="mt-2 text-xs font-semibold text-brand-700">{count} doctor(s)</p>}
+                      </Link>
+                    );
+                  })}
+                </div>
+              )}
           </div>
-          {specialty && <button onClick={() => pickSpecialty("")} className="btn-outline btn-sm mt-5">Clear filter: {specialty} ✕</button>}
+          <Link href="/specialties" className="btn-outline btn-sm mt-5">View all specialties</Link>
         </div>
       </section>
 
@@ -224,7 +291,10 @@ export default function HomePage() {
             <h2 className="text-2xl font-bold text-slate-900 sm:text-3xl">Our Doctors</h2>
             <p className="mt-1 text-sm text-slate-500">Real profiles from the ShebaCare system — open one to see details and book a slot.</p>
           </div>
-          {meta.total != null && <p className="text-sm text-slate-500">{meta.total} doctor(s) found</p>}
+          <div className="flex items-center gap-3">
+            {meta.total != null && <p className="text-sm text-slate-500">{meta.total} doctor(s) found</p>}
+            <Link href="/doctors" className="btn-outline btn-sm">View all doctors</Link>
+          </div>
         </div>
         <div className="card mt-5 grid gap-3 !p-4 sm:grid-cols-2 lg:grid-cols-4">
           <div className="lg:col-span-2">
@@ -235,7 +305,7 @@ export default function HomePage() {
             <label className="label" htmlFor="specialty">Specialty</label>
             <select id="specialty" className="input" value={specialty} onChange={change(setSpecialty)}>
               <option value="">All specialties</option>
-              {SPECIALTIES.map((s) => <option key={s} value={s}>{s}</option>)}
+              {specialtyOptions.map((s) => <option key={s} value={s}>{s}</option>)}
             </select>
           </div>
           <div>
@@ -246,6 +316,9 @@ export default function HomePage() {
             </select>
           </div>
         </div>
+        {specialty && (
+          <button onClick={() => { setSpecialty(""); setPage(1); }} className="btn-outline btn-sm mt-4">Clear filter: {specialty} ✕</button>
+        )}
         <div className="mt-6">
           {loading ? <Loading text="Loading doctors..." />
             : error ? <ErrorBox message={error} onRetry={load} />
@@ -259,6 +332,9 @@ export default function HomePage() {
             <button className="btn-outline btn-sm" disabled={page >= meta.totalPages} onClick={() => setPage(page + 1)}>Next</button>
           </div>
         )}
+        <div className="mt-8 text-center">
+          <Link href="/doctors" className="btn">View all doctors</Link>
+        </div>
       </section>
 
       <section className="bg-white py-14">
@@ -294,7 +370,7 @@ export default function HomePage() {
           <div>
             <h2 className="text-2xl font-bold sm:text-3xl">Why choose ShebaCare?</h2>
             <p className="mt-3 text-brand-50/90">No phone queues, no uncertain serials, no showing up to find your slot taken. You see the doctor, the fee and the available days before you book — and the system protects your slot once you do.</p>
-            <a href="#doctors" className="btn mt-6 bg-white !text-brand-900 hover:bg-brand-50">Find your doctor now</a>
+            <Link href="/doctors" className="btn mt-6 bg-white !text-brand-900 hover:bg-brand-50">Find your doctor now</Link>
           </div>
           <ul className="space-y-3 text-sm">
             {["Transparent fees and experience on every doctor profile", "Server-side rule prevents double-booking of the same slot", "Patient details and reference shared with the doctor in advance", "Secure Stripe payment with server verification", "Status tracking for patients, doctors and admin", "Works on phone and desktop — fully responsive design"].map((x) => (
@@ -308,19 +384,35 @@ export default function HomePage() {
         <div className="container-x">
           <h2 className="text-center text-2xl font-bold text-slate-900 sm:text-3xl">Offers &amp; Promotions</h2>
           <p className="mx-auto mt-2 max-w-xl text-center text-sm text-slate-500">Copy a promo code and apply it while booking — the discount is calculated before you pay.</p>
-          <div className="mt-8 grid gap-5 md:grid-cols-3">
-            {offers.map((o) => (
-              <div key={o.id || o.code} className="card flex flex-col border-dashed !border-brand-500/50 text-center">
-                <span className="mx-auto rounded-full bg-brand-600 px-3 py-1 text-sm font-extrabold text-white">{o.discountPercent}% OFF</span>
-                <h3 className="mt-3 font-bold text-slate-900">{o.title}</h3>
-                {o.description && <p className="mt-1 flex-1 text-sm text-slate-500">{o.description}</p>}
-                {o.expiresAt && <p className="mt-1 text-xs text-slate-400">Valid until {formatDate(o.expiresAt)}</p>}
-                <div className="mt-4 flex items-center justify-center gap-2">
-                  <code className="rounded-lg bg-brand-50 px-3 py-2 font-mono text-sm font-bold tracking-widest text-brand-700">{o.code}</code>
-                  <button className="btn btn-sm" onClick={() => copyCode(o.code)}>{copiedCode === o.code ? "Copied ✓" : "Copy Code"}</button>
+          <div className="mt-8">
+            {offersLoading ? <Loading text="Loading offers..." />
+              : offersError ? <ErrorBox message={offersError} onRetry={loadOffers} />
+              : offers.length === 0 ? <Empty title="No offers right now" hint="There are no active promotions at the moment. Please check back later." />
+              : (
+                <div className="grid gap-5 md:grid-cols-3">
+                  {offers.map((o) => {
+                    const discount = o.discountPercent ?? o.discount ?? o.percent;
+                    const expiry = o.expiresAt || o.validUntil || o.expiryDate || o.endDate;
+                    return (
+                      <div key={o.id || o.code} className="card flex flex-col border-dashed !border-brand-500/50 text-center">
+                        {discount != null && <span className="mx-auto rounded-full bg-brand-600 px-3 py-1 text-sm font-extrabold text-white">{discount}% OFF</span>}
+                        <h3 className="mt-3 font-bold text-slate-900">{o.title}</h3>
+                        {o.description && <p className="mt-1 flex-1 text-sm text-slate-500">{o.description}</p>}
+                        {expiry && <p className="mt-1 text-xs text-slate-400">Valid until {formatDate(expiry)}</p>}
+                        {o.code && (
+                          <div className="mt-4 flex items-center justify-center gap-2">
+                            <code className="rounded-lg bg-brand-50 px-3 py-2 font-mono text-sm font-bold tracking-widest text-brand-700">{o.code}</code>
+                            <button className="btn btn-sm" onClick={() => copyCode(o.code)}>{copiedCode === o.code ? "Copied ✓" : "Copy Code"}</button>
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
                 </div>
-              </div>
-            ))}
+              )}
+          </div>
+          <div className="mt-8 text-center">
+            <Link href="/offers" className="btn-outline">View all offers</Link>
           </div>
         </div>
       </section>
@@ -379,6 +471,9 @@ export default function HomePage() {
             </div>
           ))}
         </div>
+        <div className="mt-8 text-center">
+          <Link href="/faq" className="btn-outline">View all FAQs</Link>
+        </div>
       </section>
 
       <section className="container-x pb-14">
@@ -387,7 +482,7 @@ export default function HomePage() {
           <p className="mx-auto mt-2 max-w-lg text-brand-50/90">Create a free account, pick your doctor and slot, and get confirmed — all in a few minutes.</p>
           <div className="mt-6 flex flex-wrap justify-center gap-3">
             <Link href="/register" className="btn bg-white !text-brand-900 hover:bg-brand-50">Create free account</Link>
-            <a href="#doctors" className="btn-outline !border-white/40 !bg-transparent !text-white hover:!border-white">Browse doctors</a>
+            <Link href="/doctors" className="btn-outline !border-white/40 !bg-transparent !text-white hover:!border-white">Browse doctors</Link>
           </div>
         </div>
       </section>
@@ -401,7 +496,7 @@ export default function HomePage() {
           <div>
             <p className="font-semibold text-white">Patients</p>
             <ul className="mt-3 space-y-2 text-sm">
-              <li><a href="#doctors" className="hover:text-white">Find a Doctor</a></li>
+              <li><Link href="/doctors" className="hover:text-white">Find a Doctor</Link></li>
               <li><Link href="/register" className="hover:text-white">Create account</Link></li>
               <li><Link href="/login" className="hover:text-white">Patient login</Link></li>
             </ul>
@@ -409,15 +504,20 @@ export default function HomePage() {
           <div>
             <p className="font-semibold text-white">Specialties</p>
             <ul className="mt-3 space-y-2 text-sm">
-              {SPECIALTIES.slice(0, 5).map((s) => <li key={s}><button onClick={() => pickSpecialty(s)} className="hover:text-white">{s}</button></li>)}
+              {specialties.slice(0, 5).map((sp) => (
+                <li key={sp.name}><Link href={`/doctors?specialty=${encodeURIComponent(sp.name)}`} className="hover:text-white">{sp.name}</Link></li>
+              ))}
+              <li><Link href="/specialties" className="hover:text-white">All Specialties</Link></li>
             </ul>
           </div>
           <div>
             <p className="font-semibold text-white">Platform</p>
             <ul className="mt-3 space-y-2 text-sm">
-              <li><Link href="/login" className="hover:text-white">Doctor Panel</Link></li>
-              <li><Link href="/login" className="hover:text-white">Admin Panel</Link></li>
-              <li><a href="#doctors" className="hover:text-white">All Doctors</a></li>
+              <li><Link href="/doctors" className="hover:text-white">Doctors</Link></li>
+              <li><Link href="/specialties" className="hover:text-white">Specialties</Link></li>
+              <li><Link href="/offers" className="hover:text-white">Offers</Link></li>
+              <li><Link href="/how-it-works" className="hover:text-white">How it Works</Link></li>
+              <li><Link href="/faq" className="hover:text-white">FAQ</Link></li>
               <li><Link href="/about" className="hover:text-white">About ShebaCare</Link></li>
               <li><Link href="/contact" className="hover:text-white">Contact Us</Link></li>
             </ul>

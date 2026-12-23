@@ -1,5 +1,6 @@
 "use client";
 import { useState } from "react";
+import Link from "next/link";
 import { api } from "@/lib/api";
 
 const CONTACT_INFO = [
@@ -51,6 +52,7 @@ export default function ContactPage() {
         Questions about booking, payment, promo codes, or joining as a doctor? Send us a message —
         it goes straight to the admin inbox.
       </p>
+      <Link href="/doctors" className="btn mt-4">Find a Doctor</Link>
 
       <div className="mt-8 grid items-start gap-6 lg:grid-cols-5">
         <section className="space-y-4 lg:col-span-2" aria-label="Contact information">

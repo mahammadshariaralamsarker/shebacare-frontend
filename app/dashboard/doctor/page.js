@@ -3,7 +3,8 @@ import { useCallback, useEffect, useState } from "react";
 import PrivateRoute from "@/components/PrivateRoute";
 import AppointmentCard from "@/components/AppointmentCard";
 import DashboardShell from "@/components/DashboardShell";
-import { Empty, ErrorBox, Loading, StatCards, StatusBadge, formatDate, formatMoney } from "@/components/ui";
+import { Empty, ErrorBox, Loading, StatusBadge, formatDate, formatMoney } from "@/components/ui";
+import { BarChart, OverviewCards, QuickActions, RecentAppointments, statusRows } from "@/components/Overview";
 import { api, asList, unwrap } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 
@@ -158,6 +159,23 @@ function DoctorDashboard() {
     .sort((a, b) => new Date(b.paidAt || b.createdAt || b.date) - new Date(a.paidAt || a.createdAt || a.date))
     .slice(0, 10);
 
+  // ---- Overview numbers (derived from the real request list) ----
+  const statusOf = (a) => String(a?.status || "").toUpperCase();
+  const countBy = (status) => appointments.filter((a) => statusOf(a) === status).length;
+  const todayStart = new Date(); todayStart.setHours(0, 0, 0, 0);
+  const apptTime = (a) => { const t = new Date(a?.date).getTime(); return Number.isNaN(t) ? Infinity : t; };
+  const active = appointments.filter((a) => ["PENDING", "APPROVED", "CONFIRMED"].includes(statusOf(a)));
+  const fromToday = active.filter((a) => apptTime(a) >= todayStart.getTime());
+  // Prefer today/upcoming; fall back to any active request so a just-passed
+  // date does not make the overview look empty.
+  const upcoming = [...(fromToday.length ? fromToday : active)]
+    .sort((a, b) => apptTime(a) - apptTime(b)).slice(0, 5)
+    .map((a) => ({ ...a, title: a.patientName || a.patient?.name || "Patient" }));
+  const recentRequests = [...appointments]
+    .sort((a, b) => new Date(b.createdAt || b.date || 0) - new Date(a.createdAt || a.date || 0))
+    .slice(0, 5)
+    .map((a) => ({ ...a, title: a.patientName || a.patient?.name || "Patient" }));
+
   const q = query.trim().toLowerCase();
   const visible = q ? appointments.filter((a) => JSON.stringify(a).toLowerCase().includes(q)) : appointments;
   const go = (id) => { setSection(id); document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" }); };
@@ -172,11 +190,43 @@ function DoctorDashboard() {
         { label: "Appointment Requests", icon: "calendar", active: section === "requests", badge: appointments.length, onClick: () => go("requests") },
         { label: "Earnings", icon: "ledger", active: section === "earnings", onClick: () => go("earnings") },
         { label: "My Profile", icon: "profile", active: section === "profile", onClick: () => go("profile") },
-        { label: "Find a Doctor", icon: "search", href: "/" },
+        { label: "Find a Doctor", icon: "search", href: "/doctors" },
       ]}
     >
       <section id="overview" className="scroll-mt-24">
-        <StatCards stats={stats} />
+        <h2 className="text-xl font-bold text-slate-900">Hello{user?.name ? `, ${user.name}` : ""} 👋</h2>
+        <p className="mt-0.5 text-sm text-slate-500">Your requests, upcoming visits and earnings at a glance.</p>
+        {loading ? <Loading text="Loading your overview..." />
+          : error ? null /* the requests section below shows the error + retry */
+          : (
+            <div className="mt-4 space-y-6">
+              <OverviewCards items={[
+                { label: "Total Appointments", value: stats?.totalAppointments ?? appointments.length },
+                { label: "Pending Requests", value: countBy("PENDING"), hint: "Waiting for your approval" },
+                { label: "Approved", value: countBy("APPROVED") + countBy("CONFIRMED") },
+                { label: "Completed", value: countBy("COMPLETED") },
+                { label: "Total Earnings", value: formatMoney(totalEarnings), hint: `${formatMoney(monthEarnings)} this month` },
+              ]} />
+              <div className="grid items-start gap-6 lg:grid-cols-2">
+                <BarChart title="Appointments by Status" rows={statusRows(appointments)}
+                  emptyText="No appointment requests yet — new patient bookings will appear here." />
+                <QuickActions items={[
+                  { label: "Appointment Requests", onClick: () => go("requests") },
+                  { label: "My Profile", onClick: () => go("profile") },
+                  { label: "Earnings", onClick: () => go("earnings") },
+                  { label: "View Public Doctors", href: "/doctors" },
+                ]} />
+              </div>
+              <div className="grid items-start gap-6 lg:grid-cols-2">
+                <RecentAppointments title="Today's / Upcoming Appointments" items={upcoming}
+                  emptyText="Nothing scheduled from today. Approved bookings will appear here."
+                  renderMeta={(a) => a.reason || a.patient?.email || ""} />
+                <RecentAppointments title="Recent Requests" items={recentRequests}
+                  emptyText="No requests yet."
+                  renderMeta={(a) => a.reason || a.patient?.email || ""} />
+              </div>
+            </div>
+          )}
       </section>
       {notice && <p className="mt-4 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-800">{notice}</p>}
 

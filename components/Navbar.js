@@ -11,7 +11,16 @@ export default function Navbar() {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
 
-  const links = [{ href: "/", label: "Find a Doctor" }, { href: "/about", label: "About" }, { href: "/contact", label: "Contact" }];
+  const links = [
+    { href: "/", label: "Home" },
+    { href: "/doctors", label: "Doctors" },
+    { href: "/specialties", label: "Specialties" },
+    { href: "/offers", label: "Offers" },
+    { href: "/how-it-works", label: "How it Works" },
+    { href: "/faq", label: "FAQ" },
+    { href: "/about", label: "About" },
+    { href: "/contact", label: "Contact" },
+  ];
   if (user) links.push({ href: dashboardFor(user.role), label: "Dashboard" });
   if (user?.role === "ADMIN") links.push({ href: "/dashboard/admin", label: "Admin" });
   if (user?.role === "DOCTOR") links.push({ href: "/dashboard/doctor", label: "Doctor Panel" });
@@ -22,8 +31,10 @@ export default function Navbar() {
     router.push("/");
   }
 
+  const isActive = (href) =>
+    href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(`${href}/`);
   const linkCls = (href) =>
-    `rounded-lg px-3 py-2 text-sm font-medium ${pathname === href ? "bg-brand-50 text-brand-700" : "text-slate-600 hover:text-brand-700"}`;
+    `rounded-lg px-2.5 py-2 text-sm font-medium whitespace-nowrap ${isActive(href) ? "bg-brand-50 text-brand-700" : "text-slate-600 hover:text-brand-700"}`;
 
   return (
     <header className="sticky top-0 z-40 border-b border-slate-200 bg-white/90 backdrop-blur">
@@ -33,11 +44,11 @@ export default function Navbar() {
           <span className="text-lg font-bold text-slate-900">Sheba<span className="text-brand-600">Care</span></span>
         </Link>
 
-        <nav className="hidden items-center gap-1 md:flex">
+        <nav className="hidden items-center gap-0.5 lg:flex">
           {links.map((l) => <Link key={l.href + l.label} href={l.href} className={linkCls(l.href)}>{l.label}</Link>)}
         </nav>
 
-        <div className="hidden items-center gap-2 md:flex">
+        <div className="hidden items-center gap-2 lg:flex">
           {user ? (
             <>
               <span className="text-sm text-slate-600">
@@ -53,13 +64,13 @@ export default function Navbar() {
           )}
         </div>
 
-        <button className="btn-outline btn-sm md:hidden" onClick={() => setOpen(!open)} aria-label="Menu">
+        <button className="btn-outline btn-sm lg:hidden" onClick={() => setOpen(!open)} aria-label="Menu">
           {open ? "Close" : "Menu"}
         </button>
       </div>
 
       {open && (
-        <div className="border-t border-slate-100 bg-white px-4 py-3 md:hidden">
+        <div className="border-t border-slate-100 bg-white px-4 py-3 lg:hidden">
           <div className="flex flex-col gap-1">
             {links.map((l) => (
               <Link key={l.href + l.label} href={l.href} className={linkCls(l.href)} onClick={() => setOpen(false)}>{l.label}</Link>
