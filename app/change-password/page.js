@@ -1,10 +1,14 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+import { useAuth } from "@/lib/auth";
 import Link from "next/link";
 import AccountShell from "@/components/AccountShell";
 import { api, unwrap } from "@/lib/api";
 
 function ChangePassword() {
+  const { user } = useAuth(); const router = useRouter();
+  useEffect(() => { if (user?.role === "DOCTOR") router.replace("/dashboard/doctor?tab=settings"); }, [user, router]);
   const [current, setCurrent] = useState("");
   const [next, setNext] = useState("");
   const [confirm, setConfirm] = useState("");

@@ -12,7 +12,7 @@ const DAYS = ["Saturday", "Sunday", "Monday", "Tuesday", "Wednesday", "Thursday"
 const EMPTY_PROFILE = { specialty: "", bio: "", fee: "", experience: "", location: "", availableDays: [] };
 
 function DoctorDashboard() {
-  const { user } = useAuth();
+  const { user, setUser } = useAuth();
   const [stats, setStats] = useState(null);
   const [appointments, setAppointments] = useState([]);
   const [profile, setProfile] = useState(null); // existing doctor profile, if any
@@ -28,12 +28,21 @@ function DoctorDashboard() {
   const [colleagues, setColleagues] = useState([]);
   const [colleagueQuery, setColleagueQuery] = useState("");
   const [colleagueSpecialty, setColleagueSpecialty] = useState("");
+  const [offers, setOffers] = useState([]);
+  const [notices, setNotices] = useState([]);
+  const [notes, setNotes] = useState({});
+  const [account, setAccount] = useState({ name: "", phone: "" });
+  const [pw, setPw] = useState({ currentPassword: "", newPassword: "", confirm: "" });
+  const [expandedColleague, setExpandedColleague] = useState(null);
+  useEffect(() => { const tab = new URLSearchParams(window.location.search).get("tab");
+    if (["overview","requests","patients","profile","earnings","colleagues","offers","followup","settings"].includes(tab)) setSection(tab); }, []);
+  useEffect(() => { if (user) setAccount({ name: user.name || "", phone: user.phone || "" }); }, [user?.name, user?.phone]);
 
   const load = useCallback(async () => {
     setLoading(true);
     setError("");
     try {
-      const [statsRes, apptRes, payRes, doctorsRes, colleaguesRes] = await Promise.allSettled([
+      const [statsRes, apptRes, payRes, doctorsRes, colleaguesRes, offersRes, noticesRes] = await Promise.allSettled([
         api("/api/dashboard/stats"),
         api("/api/appointments/my"),
         api("/api/payments/my"),
@@ -41,7 +50,11 @@ function DoctorDashboard() {
         api(`/api/doctors?search=${encodeURIComponent(user?.name || "")}&limit=50`),
         // Colleagues table inside the panel: every listed doctor, incl. me.
         api("/api/doctors?limit=50"),
+        api("/api/offers"),
+        api("/api/notices"),
       ]);
+      if (offersRes.status === "fulfilled") setOffers(asList(offersRes.value));
+      if (noticesRes.status === "fulfilled") setNotices(asList(noticesRes.value));
       if (colleaguesRes.status === "fulfilled") setColleagues(asList(colleaguesRes.value));
       if (apptRes.status === "rejected") throw apptRes.reason;
       setAppointments(asList(apptRes.value));
@@ -198,6 +211,19 @@ function DoctorDashboard() {
     });
   const isMe = (d) => d.user?.email === user?.email || (profile && d.id === profile.id);
 
+
+  const completeness = (() => { const f=[form.specialty,form.bio,form.fee,form.experience!=="",form.location,form.availableDays.length]; return Math.round(f.filter(Boolean).length/f.length*100); })();
+  const patients = [...new Map(appointments.map(a=>{const key=a.patient?.email||a.phone||a.id; return [key,{key,name:a.patientName||a.patient?.name||"Patient",email:a.patient?.email||"",phone:a.phone||"",age:a.age,gender:a.gender,address:a.address,visits:appointments.filter(x=>(x.patient?.email||x.phone||x.id)===key).length,last:a.date}];})).values()];
+  async function toggleAvailability(){ if(!profile) return setNotice("Create your doctor profile first."); setSaving(true);
+    try{ await api(`/api/doctors/${profile.id}`,{method:"PATCH",body:{isAvailable:profile.isAvailable===false}}); setNotice(profile.isAvailable===false?"You are now accepting bookings.":"Bookings paused. Patients cannot book new slots."); await load(); }catch(e){setNotice(e.message)} finally{setSaving(false)} }
+  async function saveNote(a){ setBusyId(a.id); try{ await api(`/api/appointments/${a.id}/note`,{method:"PATCH",body:{note:notes[a.id]??a.doctorNote??""}}); setNotice("Note saved."); await load(); }catch(e){setNotice(e.message)} finally{setBusyId(null)} }
+  async function sendFollowup(a,kind){ setBusyId(a.id); try{ const r=await api(`/api/appointments/${a.id}/followup`,{method:"POST",body:{kind}}); setNotice(unwrap(r)?.dev?"Follow-up email logged (SMTP not configured).":"Follow-up email sent to patient."); }catch(e){setNotice(e.message)} finally{setBusyId(null)} }
+  function exportCsv(){ const rows=[["Date","Patient","Amount BDT","Discount","Promo","Method","Status"],...earnings.transactions.map(x=>[x.paidAt||x.date||x.createdAt||"",x.patient?.name||x.patientName||"",x.amount??"",x.discount??0,x.promoCode||"",x.paymentMethod||"",x.paymentStatus||x.status||""])];
+    const csv=rows.map(r=>r.map(c=>`"${String(c).replaceAll('"','""')}"`).join(",")).join("\n");
+    const a=document.createElement("a"); a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv"})); a.download="shebacare-earnings.csv"; a.click(); URL.revokeObjectURL(a.href); }
+  async function saveAccount(e){ e.preventDefault(); setSaving(true); try{ const r=await api("/api/auth/profile",{method:"PATCH",body:account}); const u=unwrap(r)?.user||unwrap(r); if(u&&setUser) setUser({...user,...u}); setNotice("Account profile updated."); }catch(err){setNotice(err.message)} finally{setSaving(false)} }
+  async function changePw(e){ e.preventDefault(); if(pw.newPassword!==pw.confirm) return setNotice("New passwords do not match."); setSaving(true);
+    try{ await api("/api/auth/change-password",{method:"POST",body:{currentPassword:pw.currentPassword,newPassword:pw.newPassword}}); setPw({currentPassword:"",newPassword:"",confirm:""}); setNotice("Password changed."); }catch(err){setNotice(err.message)} finally{setSaving(false)} }
   return (
     <DashboardShell
       title="Doctor Dashboard"
@@ -206,9 +232,12 @@ function DoctorDashboard() {
       nav={[
         { label: "Overview", icon: "overview", active: section === "overview", onClick: () => go("overview") },
         { label: "Appointments", icon: "calendar", active: section === "requests", badge: countBy("PENDING") || undefined, onClick: () => go("requests") },
+        { label: "Patients", icon: "users", active: section === "patients", badge: patients.length || undefined, onClick: () => go("patients") },
         { label: "Schedule / Profile", icon: "profile", active: section === "profile", onClick: () => go("profile") },
         { label: "Earnings", icon: "ledger", active: section === "earnings", onClick: () => go("earnings") },
         { label: "Doctors / Colleagues", icon: "users", active: section === "colleagues", badge: allColleagues.length || undefined, onClick: () => go("colleagues") },
+        { label: "Offers & Notices", icon: "bell", active: section === "offers", onClick: () => go("offers") },
+        { label: "Follow-up Mail", icon: "bell", active: section === "followup", onClick: () => go("followup") },
         { label: "Settings", icon: "bell", active: section === "settings", onClick: () => go("settings") },
       ]}
 
@@ -231,7 +260,12 @@ function DoctorDashboard() {
               <RecentAppointments title="Today's / Upcoming Appointments" items={upcoming}
                 emptyText="Nothing scheduled from today. Approved bookings will appear here."
                 renderMeta={(a) => a.reason || a.patient?.email || ""} />
-              <button className="btn" onClick={() => go("requests")}>View All Appointments</button>
+              <div className="card flex flex-wrap items-center justify-between gap-3">
+                <div><p className="font-semibold">{profile ? (profile.isAvailable===false ? "Bookings paused" : "Accepting new bookings") : "No doctor profile yet"}</p>
+                <p className="text-sm text-slate-500">Profile completeness: {completeness}%</p>
+                <div className="mt-1 h-2 w-56 rounded bg-slate-200"><div className="h-2 rounded bg-brand-600" style={{width:`${completeness}%`}}/></div></div>
+                <div className="flex gap-2"><button className="btn-outline" disabled={saving||!profile} onClick={toggleAvailability}>{profile?.isAvailable===false?"Resume Bookings":"Pause Bookings"}</button>
+                <button className="btn" onClick={() => go("requests")}>View All Appointments</button></div></div>
             </div>
           )}
       </section>
@@ -248,6 +282,7 @@ function DoctorDashboard() {
               : visible.map((a) => {
                 const status = String(a.status || "").toUpperCase();
                 return (
+                  <div key={a.id} className="space-y-2">
                   <AppointmentCard key={a.id} appt={a} showPatient actions={(
                     <>
                       {status === "PENDING" && (
@@ -261,6 +296,9 @@ function DoctorDashboard() {
                       )}
                     </>
                   )} />
+                  <div className="card -mt-2 flex gap-2"><input className="input" placeholder="Private doctor note..." value={notes[a.id] ?? a.doctorNote ?? ""} onChange={(e)=>setNotes({...notes,[a.id]:e.target.value})} />
+                  <button className="btn-outline btn-sm" disabled={busyId===a.id} onClick={()=>saveNote(a)}>Save Note</button></div>
+                  </div>
                 );
               })}
           </div>
@@ -270,7 +308,8 @@ function DoctorDashboard() {
       {section === "profile" && (
         <section id="profile" className="card mx-auto max-w-2xl rounded-2xl shadow-md">
           <h2 className="text-lg font-bold text-slate-900">{profile ? "Edit My Doctor Profile" : "Create My Doctor Profile"}</h2>
-          <p className="mt-1 text-sm text-slate-500">This is what patients see on the Doctors page.</p>
+          <p className="mt-1 text-sm text-slate-500">This is what patients see on the Doctors page. Profile completeness: {completeness}%</p>
+          {profile && <button type="button" className="btn-outline btn-sm mt-3" disabled={saving} onClick={toggleAvailability}>{profile.isAvailable===false?"Resume Bookings":"Pause Bookings"}</button>}
           <form onSubmit={saveProfile} className="mt-4 space-y-4" noValidate>
             <div>
               <label className="label" htmlFor="specialty">Specialty *</label>
@@ -349,13 +388,13 @@ function DoctorDashboard() {
                         {isMe(d) && <span className="badge ml-2 bg-brand-600 text-white">YOU</span>}
                         {d.isFeatured && <span className="badge ml-1 bg-brand-50 text-brand-700">★ FEATURED</span>}
                         <span className="block text-xs font-normal text-slate-400">{d.user?.email || ""}</span></td>
-                      <td className="px-4 py-3">{d.specialty || "-"}</td>
+                      <td className="px-4 py-3">{d.specialty || "-"}{expandedColleague===d.id && <span className="block max-w-xs text-xs text-slate-500">{d.bio||"No bio."}</span>}</td>
                       <td className="px-4 py-3 font-semibold">{formatMoney(d.fee ?? 0)}</td>
                       <td className="px-4 py-3">{d.experience ?? "-"} yrs</td>
                       <td className="px-4 py-3">{d.location || "-"}<span className="block text-xs text-slate-400">{Array.isArray(d.availableDays) ? d.availableDays.join(", ") : (d.availableDays || "")}</span></td>
                       <td className="px-4 py-3">{isMe(d)
                         ? <button className="btn-outline btn-sm" onClick={() => go("profile")}>Edit My Profile</button>
-                        : <a className="btn-outline btn-sm" href={`/doctors/${d.id}`}>View Profile</a>}</td>
+                        : <button className="btn-outline btn-sm" onClick={()=>setExpandedColleague(expandedColleague===d.id?null:d.id)}>{expandedColleague===d.id?"Hide Details":"View Details"}</button>}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -367,7 +406,7 @@ function DoctorDashboard() {
 
       {section === "earnings" && (
       <section id="earnings">
-        <h2 className="text-lg font-bold text-slate-900">Earnings Summary</h2>
+        <div className="flex flex-wrap justify-between gap-3"><h2 className="text-lg font-bold text-slate-900">Earnings Summary</h2><button className="btn-outline btn-sm" onClick={exportCsv} disabled={!earnings.transactions.length}>Export CSV</button></div>
         <div className="mt-4 grid grid-cols-2 gap-4 md:grid-cols-3">
           <div className="card !p-4"><p className="text-2xl font-bold text-brand-700">{formatMoney(totalEarnings)}</p>
             <p className="mt-0.5 text-xs font-medium uppercase tracking-wide text-slate-500">Total Earnings</p></div>
@@ -403,6 +442,26 @@ function DoctorDashboard() {
       </section>
       )}
 
+
+      {section === "patients" && (<section><h2 className="text-lg font-bold">My Patients</h2>
+        <div className="card mt-4 overflow-x-auto !p-0">{patients.length===0?<p className="px-4 py-10 text-center text-sm text-slate-500">No patients yet.</p>:
+        <table className="w-full min-w-[760px] text-left text-sm"><thead className="bg-brand-50"><tr><th className="px-4 py-3">Patient</th><th className="px-4 py-3">Contact</th><th className="px-4 py-3">Age / Gender</th><th className="px-4 py-3">Address</th><th className="px-4 py-3">Visits</th><th className="px-4 py-3">Last Visit</th></tr></thead>
+        <tbody>{patients.map(x=><tr key={x.key} className="border-t"><td className="px-4 py-3 font-medium">{x.name}</td><td className="px-4 py-3">{x.email}<span className="block text-xs text-slate-400">{x.phone}</span></td><td className="px-4 py-3">{x.age??"-"} / {x.gender||"-"}</td><td className="px-4 py-3">{x.address||"-"}</td><td className="px-4 py-3">{x.visits}</td><td className="px-4 py-3">{x.last||"-"}</td></tr>)}</tbody></table>}</div></section>)}
+
+      {section === "offers" && (<section className="space-y-6"><div><h2 className="text-lg font-bold">Offers</h2>
+        <div className="mt-3 grid gap-3 md:grid-cols-2">{offers.length?offers.map(o=><div key={o.id} className="card"><p className="font-semibold">{o.title}</p><p className="text-sm text-slate-500">{o.description||""}</p><p className="mt-2 text-sm">Code <b>{o.code}</b> · {o.discountPercent}% off{o.expiresAt?` · expires ${formatDate(o.expiresAt)}`:""}</p></div>):<p className="text-sm text-slate-500">No active offers.</p>}</div></div>
+        <div><h2 className="text-lg font-bold">Notices</h2><div className="mt-3 space-y-3">{notices.length?notices.map(n=><div key={n.id} className="card"><p className="font-semibold">{n.title}</p><p className="text-sm text-slate-500">{n.body}</p></div>):<p className="text-sm text-slate-500">No notices.</p>}</div></div></section>)}
+
+      {section === "followup" && (<section><h2 className="text-lg font-bold">Follow-up Mail to My Patients</h2>
+        <p className="text-sm text-slate-500">Send reminder, payment-pending or completed-visit email to your own patients.</p>
+        <div className="mt-4 space-y-3">{appointments.length?appointments.map(a=><div key={a.id} className="card flex flex-wrap items-center justify-between gap-3">
+          <div><p className="font-medium">{a.patientName||a.patient?.name||"Patient"}</p><p className="text-xs text-slate-500">{a.date} {a.timeSlot} · {a.status} · {a.paymentStatus}</p></div>
+          <div className="flex flex-wrap gap-2">
+            <button className="btn-outline btn-sm" disabled={busyId===a.id} onClick={()=>sendFollowup(a,"upcoming")}>Send Reminder</button>
+            <button className="btn-outline btn-sm" disabled={busyId===a.id} onClick={()=>sendFollowup(a,"unpaid")}>Payment Reminder</button>
+            <button className="btn-outline btn-sm" disabled={busyId===a.id} onClick={()=>sendFollowup(a,"completed")}>Visit Follow-up</button>
+          </div></div>):<p className="text-sm text-slate-500">No appointments yet.</p>}</div></section>)}
+
       {section === "settings" && (
         <section id="settings" className="card mx-auto max-w-2xl rounded-2xl shadow-md">
           <h2 className="text-lg font-bold text-slate-900">Settings</h2>
@@ -412,11 +471,16 @@ function DoctorDashboard() {
             <div className="flex justify-between border-b border-slate-100 pb-2"><dt className="text-slate-500">Email</dt><dd className="font-medium">{user?.email || "-"}</dd></div>
             <div className="flex justify-between border-b border-slate-100 pb-2"><dt className="text-slate-500">Role</dt><dd className="font-medium">{user?.role || "DOCTOR"}</dd></div>
           </dl>
-          <div className="mt-5 flex flex-wrap gap-3">
-            <a className="btn" href="/change-password">Change Password</a>
-            <a className="btn-outline" href="/profile">Account Profile</a>
-            <button className="btn-outline" onClick={() => go("profile")}>Schedule / Doctor Profile</button>
-          </div>
+          <form onSubmit={saveAccount} className="mt-5 space-y-3"><h3 className="font-semibold">Account Profile</h3>
+            <input className="input" placeholder="Name" value={account.name} onChange={(e)=>setAccount({...account,name:e.target.value})} />
+            <input className="input" placeholder="Phone" value={account.phone} onChange={(e)=>setAccount({...account,phone:e.target.value})} />
+            <button className="btn" disabled={saving}>Save Account Profile</button></form>
+          <form onSubmit={changePw} className="mt-6 space-y-3"><h3 className="font-semibold">Change Password</h3>
+            <input type="password" className="input" placeholder="Current password" value={pw.currentPassword} onChange={(e)=>setPw({...pw,currentPassword:e.target.value})} />
+            <input type="password" className="input" placeholder="New password" value={pw.newPassword} onChange={(e)=>setPw({...pw,newPassword:e.target.value})} />
+            <input type="password" className="input" placeholder="Confirm new password" value={pw.confirm} onChange={(e)=>setPw({...pw,confirm:e.target.value})} />
+            <button className="btn" disabled={saving}>Change Password</button></form>
+          <button className="btn-outline mt-5" onClick={() => go("profile")}>Schedule / Doctor Profile</button>
         </section>
       )}
     </DashboardShell>

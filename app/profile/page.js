@@ -5,9 +5,11 @@ import AccountShell from "@/components/AccountShell";
 import { formatDate } from "@/components/ui";
 import { api, unwrap } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
+import { useRouter } from "next/navigation";
 
 function Profile() {
-  const { user, setUser } = useAuth();
+  const { user, setUser } = useAuth(); const router = useRouter();
+  useEffect(() => { if (user?.role === "DOCTOR") router.replace("/dashboard/doctor?tab=settings"); }, [user, router]);
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
   const [busy, setBusy] = useState(false);
