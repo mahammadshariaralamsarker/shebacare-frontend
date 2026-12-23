@@ -18,6 +18,12 @@ export default function DoctorDetailsPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
+  const [patientName, setPatientName] = useState("");
+  const [phone, setPhone] = useState("");
+  const [age, setAge] = useState("");
+  const [gender, setGender] = useState("");
+  const [reference, setReference] = useState("");
+  const [address, setAddress] = useState("");
   const [date, setDate] = useState("");
   const [timeSlot, setTimeSlot] = useState("");
   const [reason, setReason] = useState("");
@@ -31,6 +37,10 @@ export default function DoctorDetailsPage() {
       .finally(() => setLoading(false));
   }, [id]);
 
+  // Prefill the patient name from the logged-in account (editable, e.g.
+  // when booking for a family member).
+  useEffect(() => { if (user?.name) setPatientName((v) => v || user.name); }, [user?.name]);
+
   const today = new Date().toISOString().slice(0, 10);
 
   async function onBook(e) {
@@ -41,7 +51,10 @@ export default function DoctorDetailsPage() {
     if (!date) return setFormError("Please choose a date.");
     if (date < today) return setFormError("Date cannot be in the past.");
     if (!timeSlot) return setFormError("Please choose a time slot.");
-    if (reason.trim().length < 5) return setFormError("Please write a short reason (at least 5 characters).");
+    if (reason.trim().length < 5) return setFormError("Please write a short reason / symptoms (at least 5 characters).");
+    if (patientName.trim().length < 2) return setFormError("Please enter the patient name.");
+    if (!/^[+0-9][0-9\s-]{6,19}$/.test(phone.trim())) return setFormError("Please enter a valid phone number.");
+    if (age !== "" && (Number(age) < 0 || Number(age) > 120)) return setFormError("Age must be between 0 and 120.");
 
     if (!user) {
       router.push(`/login?next=${encodeURIComponent(pathname)}`);
@@ -51,7 +64,14 @@ export default function DoctorDetailsPage() {
     try {
       await api("/api/appointments", {
         method: "POST",
-        body: { doctorId: doctor.id, date, timeSlot, reason: reason.trim() },
+        body: {
+          doctorId: doctor.id, date, timeSlot, reason: reason.trim(),
+          patientName: patientName.trim(), phone: phone.trim(),
+          ...(age !== "" ? { age: Number(age) } : {}),
+          ...(gender ? { gender } : {}),
+          ...(reference.trim() ? { reference: reference.trim() } : {}),
+          ...(address.trim() ? { address: address.trim() } : {}),
+        },
       });
       router.push("/dashboard");
     } catch (err) {
@@ -101,8 +121,44 @@ export default function DoctorDetailsPage() {
 
         <section className="card h-fit lg:col-span-2">
           <h2 className="text-lg font-bold text-slate-900">Book an appointment</h2>
-          <p className="mt-1 text-sm text-slate-500">Pick a date and slot. You can pay online after booking.</p>
+          <p className="mt-1 text-sm text-slate-500">Fill in the patient details, pick a date and slot. You can pay online after booking.</p>
           <form onSubmit={onBook} className="mt-4 space-y-4" noValidate>
+            <div>
+              <label className="label" htmlFor="patientName">Patient name *</label>
+              <input id="patientName" className="input" placeholder="Full name of the patient"
+                value={patientName} onChange={(e) => setPatientName(e.target.value)} />
+            </div>
+            <div>
+              <label className="label" htmlFor="phone">Phone number *</label>
+              <input id="phone" type="tel" className="input" placeholder="e.g. 01XXXXXXXXX"
+                value={phone} onChange={(e) => setPhone(e.target.value)} />
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="label" htmlFor="age">Age</label>
+                <input id="age" type="number" min="0" max="120" className="input" placeholder="Years"
+                  value={age} onChange={(e) => setAge(e.target.value)} />
+              </div>
+              <div>
+                <label className="label" htmlFor="gender">Gender</label>
+                <select id="gender" className="input" value={gender} onChange={(e) => setGender(e.target.value)}>
+                  <option value="">Select</option>
+                  <option value="Male">Male</option>
+                  <option value="Female">Female</option>
+                  <option value="Other">Other</option>
+                </select>
+              </div>
+            </div>
+            <div>
+              <label className="label" htmlFor="address">Address / Area</label>
+              <input id="address" className="input" placeholder="e.g. Mirpur-1, Dhaka"
+                value={address} onChange={(e) => setAddress(e.target.value)} />
+            </div>
+            <div>
+              <label className="label" htmlFor="reference">Reference</label>
+              <input id="reference" className="input" placeholder="How did you hear / referred by whom? e.g. Facebook, friend, Dr. ..."
+                value={reference} onChange={(e) => setReference(e.target.value)} />
+            </div>
             <div>
               <label className="label" htmlFor="date">Date</label>
               <input id="date" type="date" min={today} className="input" value={date} onChange={(e) => setDate(e.target.value)} />
@@ -115,7 +171,7 @@ export default function DoctorDetailsPage() {
               </select>
             </div>
             <div>
-              <label className="label" htmlFor="reason">Reason for visit</label>
+              <label className="label" htmlFor="reason">Reason / Symptoms *</label>
               <textarea id="reason" rows={3} className="input" placeholder="e.g. Fever and headache for 3 days"
                 value={reason} onChange={(e) => setReason(e.target.value)} />
             </div>

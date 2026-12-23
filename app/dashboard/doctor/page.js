@@ -134,8 +134,10 @@ function DoctorDashboard() {
 
   return (
     <div className="container-x py-10">
-      <h1 className="text-2xl font-bold text-slate-900">Doctor Dashboard</h1>
-      <p className="text-sm text-slate-500">Welcome, {user?.name}. Manage requests and your public profile.</p>
+      <div className="rounded-3xl bg-gradient-to-r from-brand-700 to-emerald-600 p-6 text-white shadow-lg">
+        <h1 className="text-3xl font-extrabold">Doctor Dashboard</h1>
+        <p className="mt-1 text-sm text-emerald-50">Welcome, {user?.name}. Manage requests and your public profile.</p>
+      </div>
 
       <div className="mt-6"><StatCards stats={stats} /></div>
       {notice && <p className="mt-4 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-800">{notice}</p>}
@@ -168,7 +170,7 @@ function DoctorDashboard() {
           </div>
         </section>
 
-        <section className="card lg:col-span-2">
+        <section className="card rounded-2xl shadow-md lg:col-span-2">
           <h2 className="text-lg font-bold text-slate-900">{profile ? "Edit My Doctor Profile" : "Create My Doctor Profile"}</h2>
           <p className="mt-1 text-sm text-slate-500">This is what patients see on the home page.</p>
           <form onSubmit={saveProfile} className="mt-4 space-y-4" noValidate>

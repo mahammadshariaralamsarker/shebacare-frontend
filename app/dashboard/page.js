@@ -77,12 +77,12 @@ function PatientDashboard() {
 
   return (
     <div className="container-x py-10">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-3xl bg-gradient-to-r from-brand-700 to-emerald-600 p-6 text-white shadow-lg">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900">My Dashboard</h1>
-          <p className="text-sm text-slate-500">Welcome, {user?.name}. Track and pay for your appointments.</p>
+          <h1 className="text-3xl font-extrabold">My Dashboard</h1>
+          <p className="mt-1 text-sm text-emerald-50">Welcome, {user?.name}. Track and pay for your appointments.</p>
         </div>
-        <Link href="/" className="btn">Book New Appointment</Link>
+        <Link href="/" className="inline-flex items-center justify-center rounded-full bg-white px-5 py-2.5 text-sm font-semibold text-brand-700 shadow-sm transition hover:bg-emerald-50">Book New Appointment</Link>
       </div>
 
       <div className="mt-6"><StatCards stats={stats} /></div>
