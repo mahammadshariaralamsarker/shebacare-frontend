@@ -49,7 +49,7 @@ export default function AboutPage() {
           the right doctor, a booking form that collects the details a doctor actually needs, online
           payment with promo-code discounts, and honest status tracking from pending to completed.
         </p>
-        <div className="mt-8 grid gap-5 sm:grid-cols-2">
+        <div className="mt-8 grid grid-cols-1 gap-5 sm:grid-cols-2">
           {VALUES.map(([t, d]) => (
             <div key={t} className="card">
               <h3 className="font-bold text-brand-700">{t}</h3>
@@ -63,7 +63,7 @@ export default function AboutPage() {
         <div className="container-x">
           <h2 className="text-2xl font-bold text-slate-900 sm:text-3xl">One platform, three panels</h2>
           <p className="mt-2 max-w-xl text-sm text-slate-500">Each role gets its own dashboard with only the tools it needs.</p>
-          <div className="mt-8 grid gap-5 md:grid-cols-3">
+          <div className="mt-8 grid grid-cols-1 gap-5 md:grid-cols-3">
             {PANELS.map(([t, d]) => (
               <div key={t} className="card bg-gradient-to-b from-white to-brand-50/50">
                 <h3 className="font-bold text-brand-700">{t}</h3>

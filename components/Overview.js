@@ -22,7 +22,7 @@ export function OverviewCards({ items = [] }) {
     <div className={`grid grid-cols-2 gap-4 ${cols}`}>
       {list.map((item) => (
         <div key={item.label} className="card !p-4">
-          <p className="text-2xl font-bold text-brand-700">{item.value ?? 0}</p>
+          <p className="break-words text-xl font-bold text-brand-700 sm:text-2xl">{item.value ?? 0}</p>
           <p className="mt-0.5 text-xs font-medium uppercase tracking-wide text-slate-500">{item.label}</p>
           {item.hint && <p className="mt-1 text-xs text-slate-400">{item.hint}</p>}
         </div>
@@ -46,7 +46,7 @@ export function BarChart({ title, rows = [], emptyText = "No data yet." }) {
             const value = Number(row.value) || 0;
             return (
               <div key={row.label} className="flex items-center gap-3 text-sm">
-                <span className="w-36 shrink-0 truncate font-medium text-slate-600" title={row.label}>{row.label}</span>
+                <span className="w-24 shrink-0 truncate sm:w-36 font-medium text-slate-600" title={row.label}>{row.label}</span>
                 <div className="h-3 flex-1 overflow-hidden rounded-full bg-slate-100">
                   <div
                     className="h-full rounded-full bg-brand-500"

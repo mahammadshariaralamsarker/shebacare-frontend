@@ -54,7 +54,7 @@ export default function ContactPage() {
       </p>
       <Link href="/doctors" className="btn mt-4">Find a Doctor</Link>
 
-      <div className="mt-8 grid items-start gap-6 lg:grid-cols-5">
+      <div className="mt-8 grid grid-cols-1 items-start gap-6 lg:grid-cols-5">
         <section className="space-y-4 lg:col-span-2" aria-label="Contact information">
           {CONTACT_INFO.map(([label, value, hint]) => (
             <div key={label} className="card !p-4">
@@ -74,7 +74,7 @@ export default function ContactPage() {
 
         <form onSubmit={onSubmit} className="card space-y-4 lg:col-span-3" noValidate>
           <h2 className="text-lg font-bold text-slate-900">Send us a message</h2>
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div>
               <label className="label" htmlFor="contactName">Your name *</label>
               <input id="contactName" className="input" placeholder="Full name" value={form.name} onChange={set("name")} />

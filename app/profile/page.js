@@ -30,7 +30,7 @@ function Profile() {
 
   return (
     <AccountShell title="My Profile" subtitle="Update your name and phone number.">
-      <div className="grid items-start gap-6 lg:grid-cols-2">
+      <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-2">
         <form onSubmit={submit} className="card space-y-4">
           <div>
             <label className="mb-1 block text-sm font-medium text-slate-700">Full name</label>

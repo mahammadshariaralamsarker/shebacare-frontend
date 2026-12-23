@@ -54,8 +54,8 @@ export default function Navbar() {
         <div className="hidden items-center gap-2 lg:flex">
           {user ? (
             <div className="relative">
-              <button onClick={() => setMenu(!menu)} className="btn-outline btn-sm">
-                {user.name} <span className="badge bg-brand-50 text-brand-700">{user.role}</span> ▾
+              <button onClick={() => setMenu(!menu)} className="btn-outline btn-sm max-w-[16rem]">
+                <span className="truncate">{user.name}</span> <span className="badge bg-brand-50 text-brand-700">{user.role}</span> ▾
               </button>
               {menu && (
                 <div className="absolute right-0 top-full z-50 mt-2 w-56 overflow-hidden rounded-xl border border-slate-200 bg-white py-1 shadow-lg">
@@ -93,7 +93,7 @@ export default function Navbar() {
             ))}
             {user ? (
               <>
-                <p className="mt-3 px-2.5 text-xs font-bold uppercase tracking-wide text-slate-400">My Account — {user.name} · {user.role}</p>
+                <p className="mt-3 break-words px-2.5 text-xs font-bold uppercase tracking-wide text-slate-400">My Account — {user.name} · {user.role}</p>
                 {accountLinks.map((l) => (
                   <Link key={l.href} href={l.href} className={linkCls(l.href)} onClick={() => setOpen(false)}>{l.label}</Link>
                 ))}

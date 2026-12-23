@@ -13,9 +13,9 @@ export default function DoctorCard({ doctor }) {
         </span>
         <div className="min-w-0">
           <h3 className="truncate font-bold text-slate-900">{name}</h3>
-          <p className="text-sm font-medium text-brand-700">{doctor.specialty || "General"}</p>
+          <p className="break-words text-sm font-medium text-brand-700">{doctor.specialty || "General"}</p>
         </div>
-        <span className="ml-auto shrink-0 rounded-lg bg-slate-50 px-2 py-1 text-sm font-bold text-slate-800">
+        <span className="ml-auto shrink-0 whitespace-nowrap rounded-lg bg-slate-50 px-2 py-1 text-sm font-bold text-slate-800">
           BDT {doctor.fee ?? "-"}
         </span>
       </div>

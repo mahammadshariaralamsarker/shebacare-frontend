@@ -174,14 +174,14 @@ export default function HomePage() {
   return (
     <div>
       <section className="bg-gradient-to-br from-brand-900 via-brand-700 to-brand-500 text-white">
-        <div className="container-x grid items-center gap-10 py-14 sm:py-20 lg:grid-cols-2">
+        <div className="container-x grid grid-cols-1 items-center gap-10 py-14 sm:py-20 lg:grid-cols-2">
           <div>
             <p className="inline-flex rounded-full bg-white/15 px-3 py-1 text-xs font-semibold uppercase tracking-widest text-brand-50">ShebaCare · Doctor Appointment Platform</p>
             <h1 className="mt-4 text-3xl font-extrabold leading-tight sm:text-5xl">Book a doctor appointment in minutes, not hours.</h1>
             <p className="mt-4 max-w-xl text-brand-50/90">Find the right specialist, choose a time that suits you, share your patient details, pay securely online and track confirmation — patient, doctor and admin, all in one place.</p>
             <form className="mt-6 flex max-w-lg overflow-hidden rounded-xl bg-white p-1.5 shadow-lg" onSubmit={submitHeroSearch}>
-              <input className="w-full px-3 text-sm text-slate-800 outline-none" placeholder="Search doctor name or specialty…" value={search} onChange={change(setSearch)} aria-label="Search doctors" />
-              <button type="submit" className="btn shrink-0">Find a Doctor</button>
+              <input className="w-full min-w-0 px-3 text-sm text-slate-800 outline-none" placeholder="Search doctor name or specialty…" value={search} onChange={change(setSearch)} aria-label="Search doctors" />
+              <button type="submit" className="btn shrink-0 !px-3 sm:!px-4">Find a Doctor</button>
             </form>
             <div className="mt-4 flex flex-wrap gap-3">
               <Link href="/doctors" className="btn bg-white !text-brand-900 hover:bg-brand-50">Browse Doctors</Link>
@@ -245,7 +245,7 @@ export default function HomePage() {
       <section className="container-x py-14">
         <h2 className="text-center text-2xl font-bold text-slate-900 sm:text-3xl">How ShebaCare works</h2>
         <p className="mx-auto mt-2 max-w-xl text-center text-sm text-slate-500">From finding a doctor to a confirmed, paid appointment — three simple steps.</p>
-        <div className="mt-8 grid gap-5 md:grid-cols-3">
+        <div className="mt-8 grid grid-cols-1 gap-5 md:grid-cols-3">
           {STEPS.map(([n, t, d]) => (
             <div key={n} className="card text-center">
               <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-brand-50 text-xl font-extrabold text-brand-700">{n}</span>
@@ -296,7 +296,7 @@ export default function HomePage() {
             <Link href="/doctors" className="btn-outline btn-sm">View all doctors</Link>
           </div>
         </div>
-        <div className="card mt-5 grid gap-3 !p-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="card mt-5 grid grid-cols-1 gap-3 !p-4 sm:grid-cols-2 lg:grid-cols-4">
           <div className="lg:col-span-2">
             <label className="label" htmlFor="search">Search by name or specialty</label>
             <input id="search" className="input" placeholder="e.g. Rahman or Cardiology" value={search} onChange={change(setSearch)} />
@@ -323,7 +323,7 @@ export default function HomePage() {
           {loading ? <Loading text="Loading doctors..." />
             : error ? <ErrorBox message={error} onRetry={load} />
             : doctors.length === 0 ? <Empty title="No doctors found" hint="Try a different search or specialty." />
-            : <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">{doctors.map((d) => <DoctorCard key={d.id} doctor={d} />)}</div>}
+            : <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">{doctors.map((d) => <DoctorCard key={d.id} doctor={d} />)}</div>}
         </div>
         {!loading && !error && meta.totalPages > 1 && (
           <div className="mt-8 flex items-center justify-center gap-3">
@@ -341,7 +341,7 @@ export default function HomePage() {
         <div className="container-x">
           <h2 className="text-center text-2xl font-bold text-slate-900 sm:text-3xl">Built for reliable appointments</h2>
           <p className="mx-auto mt-2 max-w-xl text-center text-sm text-slate-500">Every feature below is part of how ShebaCare actually works — from booking rules to payment verification.</p>
-          <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="mt-8 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
             {FEATURES.map(([icon, t, d]) => (
               <div key={t} className="card">
                 <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-brand-50 text-xl">{icon}</span>
@@ -355,7 +355,7 @@ export default function HomePage() {
       <section className="container-x py-14">
         <h2 className="text-2xl font-bold text-slate-900 sm:text-3xl">One platform, three panels</h2>
         <p className="mt-2 max-w-xl text-sm text-slate-500">Each role gets its own dashboard with only the tools it needs.</p>
-        <div className="mt-8 grid gap-5 md:grid-cols-3">
+        <div className="mt-8 grid grid-cols-1 gap-5 md:grid-cols-3">
           {PANELS.map(([t, d, href]) => (
             <div key={t} className="card flex flex-col bg-gradient-to-b from-white to-brand-50/50">
               <h3 className="font-bold text-brand-700">{t}</h3><p className="mt-1 flex-1 text-sm text-slate-500">{d}</p>
@@ -366,7 +366,7 @@ export default function HomePage() {
       </section>
 
       <section className="bg-brand-900 py-14 text-white">
-        <div className="container-x grid items-center gap-8 lg:grid-cols-2">
+        <div className="container-x grid grid-cols-1 items-center gap-8 lg:grid-cols-2">
           <div>
             <h2 className="text-2xl font-bold sm:text-3xl">Why choose ShebaCare?</h2>
             <p className="mt-3 text-brand-50/90">No phone queues, no uncertain serials, no showing up to find your slot taken. You see the doctor, the fee and the available days before you book — and the system protects your slot once you do.</p>
@@ -389,7 +389,7 @@ export default function HomePage() {
               : offersError ? <ErrorBox message={offersError} onRetry={loadOffers} />
               : offers.length === 0 ? <Empty title="No offers right now" hint="There are no active promotions at the moment. Please check back later." />
               : (
-                <div className="grid gap-5 md:grid-cols-3">
+                <div className="grid grid-cols-1 gap-5 md:grid-cols-3">
                   {offers.map((o) => {
                     const discount = o.discountPercent ?? o.discount ?? o.percent;
                     const expiry = o.expiresAt || o.validUntil || o.expiryDate || o.endDate;
@@ -420,7 +420,7 @@ export default function HomePage() {
       <section className="container-x py-14" aria-label="Health tips">
         <h2 className="text-center text-2xl font-bold text-slate-900 sm:text-3xl">Everyday Health Tips</h2>
         <p className="mx-auto mt-2 max-w-xl text-center text-sm text-slate-500">General healthy-living reminders. This is general information only, not medical advice — for any health concern, please talk to a doctor.</p>
-        <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="mt-8 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {HEALTH_TIPS.map(([icon, t, d]) => (
             <div key={t} className="card">
               <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-brand-50 text-xl">{icon}</span>
@@ -434,7 +434,7 @@ export default function HomePage() {
         <div className="container-x">
           <h2 className="text-center text-2xl font-bold text-slate-900 sm:text-3xl">Demo Testimonials</h2>
           <p className="mx-auto mt-2 max-w-xl text-center text-sm text-slate-500">Sample/demo testimonials for illustration only — these are not real patient reviews.</p>
-          <div className="mt-8 grid gap-5 md:grid-cols-3">
+          <div className="mt-8 grid grid-cols-1 gap-5 md:grid-cols-3">
             {DEMO_TESTIMONIALS.map(([name, text]) => (
               <figure key={name} className="card">
                 <p className="text-brand-500" aria-hidden="true">★★★★★</p>
@@ -488,7 +488,7 @@ export default function HomePage() {
       </section>
 
       <section className="bg-slate-900 text-slate-300">
-        <div className="container-x grid gap-8 py-12 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="container-x grid grid-cols-1 gap-8 py-12 sm:grid-cols-2 lg:grid-cols-4">
           <div>
             <p className="text-lg font-bold text-white">Sheba<span className="text-brand-500">Care</span></p>
             <p className="mt-2 text-sm text-slate-400">Doctor appointments made simple — find, book, pay and get confirmed in one place.</p>

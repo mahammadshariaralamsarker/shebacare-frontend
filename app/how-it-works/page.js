@@ -87,7 +87,7 @@ export default function HowItWorksPage() {
       <section className="container-x py-14">
         <h2 className="text-center text-2xl font-bold text-slate-900 sm:text-3xl">For patients</h2>
         <p className="mx-auto mt-2 max-w-xl text-center text-sm text-slate-500">Four simple steps from search to a confirmed, paid appointment.</p>
-        <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="mt-8 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
           {PATIENT_STEPS.map(([n, t, d]) => (
             <div key={n} className="card text-center">
               <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-brand-50 text-xl font-extrabold text-brand-700">{n}</span>
@@ -101,7 +101,7 @@ export default function HowItWorksPage() {
         <div className="container-x">
           <h2 className="text-center text-2xl font-bold text-slate-900 sm:text-3xl">For doctors</h2>
           <p className="mx-auto mt-2 max-w-xl text-center text-sm text-slate-500">Get listed, receive prepared patients, and manage your schedule from your own panel.</p>
-          <div className="mt-8 grid gap-5 md:grid-cols-3">
+          <div className="mt-8 grid grid-cols-1 gap-5 md:grid-cols-3">
             {DOCTOR_STEPS.map(([n, t, d]) => (
               <div key={n} className="card text-center">
                 <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-brand-50 text-xl font-extrabold text-brand-700">{n}</span>
@@ -115,7 +115,7 @@ export default function HowItWorksPage() {
       <section className="container-x py-14">
         <h2 className="text-center text-2xl font-bold text-slate-900 sm:text-3xl">For admins</h2>
         <p className="mx-auto mt-2 max-w-xl text-center text-sm text-slate-500">Full control of users, appointments, payments, offers and notices.</p>
-        <div className="mt-8 grid gap-5 md:grid-cols-3">
+        <div className="mt-8 grid grid-cols-1 gap-5 md:grid-cols-3">
           {ADMIN_STEPS.map(([n, t, d]) => (
             <div key={n} className="card text-center">
               <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-brand-50 text-xl font-extrabold text-brand-700">{n}</span>

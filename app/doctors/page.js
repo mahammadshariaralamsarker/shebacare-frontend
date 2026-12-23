@@ -100,7 +100,7 @@ function DoctorsListing() {
           )}
         </div>
 
-        <div className="card mt-5 grid gap-3 !p-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="card mt-5 grid grid-cols-1 gap-3 !p-4 sm:grid-cols-2 lg:grid-cols-4">
           <div className="lg:col-span-2">
             <label className="label" htmlFor="doctor-search">Search by name or specialty</label>
             <input id="doctor-search" className="input" placeholder="e.g. Rahman or Cardiology"
@@ -137,7 +137,7 @@ function DoctorsListing() {
                 )}
               </div>
             )
-            : <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">{doctors.map((d) => <DoctorCard key={d.id} doctor={d} />)}</div>}
+            : <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">{doctors.map((d) => <DoctorCard key={d.id} doctor={d} />)}</div>}
         </div>
 
         {!loading && !error && meta.totalPages > 1 && (

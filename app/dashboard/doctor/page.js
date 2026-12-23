@@ -457,7 +457,7 @@ function DoctorDashboard() {
         <tbody>{patients.map(x=><tr key={x.key} className="border-t"><td className="px-4 py-3 font-medium">{x.name}</td><td className="px-4 py-3">{x.email}<span className="block text-xs text-slate-400">{x.phone}</span></td><td className="px-4 py-3">{x.age??"-"} / {x.gender||"-"}</td><td className="px-4 py-3">{x.address||"-"}</td><td className="px-4 py-3">{x.visits}</td><td className="px-4 py-3">{x.last||"-"}</td></tr>)}</tbody></table>}</div></section>)}
 
       {section === "offers" && (<section className="space-y-6"><div><h2 className="text-lg font-bold">Offers</h2>
-        <div className="mt-3 grid gap-3 md:grid-cols-2">{offers.length?offers.map(o=><div key={o.id} className="card"><p className="font-semibold">{o.title}</p><p className="text-sm text-slate-500">{o.description||""}</p><p className="mt-2 text-sm">Code <b>{o.code}</b> · {o.discountPercent}% off{o.expiresAt?` · expires ${formatDate(o.expiresAt)}`:""}</p></div>):<p className="text-sm text-slate-500">No active offers.</p>}</div></div>
+        <div className="mt-3 grid grid-cols-1 gap-3 md:grid-cols-2">{offers.length?offers.map(o=><div key={o.id} className="card"><p className="font-semibold">{o.title}</p><p className="text-sm text-slate-500">{o.description||""}</p><p className="mt-2 text-sm">Code <b>{o.code}</b> · {o.discountPercent}% off{o.expiresAt?` · expires ${formatDate(o.expiresAt)}`:""}</p></div>):<p className="text-sm text-slate-500">No active offers.</p>}</div></div>
         <div><h2 className="text-lg font-bold">Notices</h2><div className="mt-3 space-y-3">{notices.length?notices.map(n=><div key={n.id} className="card"><p className="font-semibold">{n.title}</p><p className="text-sm text-slate-500">{n.body}</p></div>):<p className="text-sm text-slate-500">No notices.</p>}</div></div></section>)}
 
       {section === "followup" && (<section><h2 className="text-lg font-bold">Follow-up Mail to My Patients</h2>
@@ -475,9 +475,9 @@ function DoctorDashboard() {
           <h2 className="text-lg font-bold text-slate-900">Settings</h2>
           <p className="mt-1 text-sm text-slate-500">Your account and security options.</p>
           <dl className="mt-4 space-y-2 text-sm">
-            <div className="flex justify-between border-b border-slate-100 pb-2"><dt className="text-slate-500">Name</dt><dd className="font-medium">{user?.name || "-"}</dd></div>
-            <div className="flex justify-between border-b border-slate-100 pb-2"><dt className="text-slate-500">Email</dt><dd className="font-medium">{user?.email || "-"}</dd></div>
-            <div className="flex justify-between border-b border-slate-100 pb-2"><dt className="text-slate-500">Role</dt><dd className="font-medium">{user?.role || "DOCTOR"}</dd></div>
+            <div className="flex justify-between gap-3 border-b border-slate-100 pb-2"><dt className="text-slate-500">Name</dt><dd className="min-w-0 break-all text-right font-medium">{user?.name || "-"}</dd></div>
+            <div className="flex justify-between gap-3 border-b border-slate-100 pb-2"><dt className="text-slate-500">Email</dt><dd className="min-w-0 break-all text-right font-medium">{user?.email || "-"}</dd></div>
+            <div className="flex justify-between gap-3 border-b border-slate-100 pb-2"><dt className="text-slate-500">Role</dt><dd className="min-w-0 break-all text-right font-medium">{user?.role || "DOCTOR"}</dd></div>
           </dl>
           <form onSubmit={saveAccount} className="mt-5 space-y-3"><h3 className="font-semibold">Account Profile</h3>
             <input className="input" placeholder="Name" value={account.name} onChange={(e)=>setAccount({...account,name:e.target.value})} />

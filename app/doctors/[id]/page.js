@@ -126,21 +126,21 @@ export default function DoctorDetailsPage() {
   return (
     <div className="container-x py-10">
       <Link href="/doctors" className="text-sm font-medium text-brand-700 hover:underline">← All doctors</Link>
-      <div className="mt-4 grid gap-6 lg:grid-cols-5">
+      <div className="mt-4 grid grid-cols-1 gap-6 lg:grid-cols-5">
         <section className="card lg:col-span-3">
-          <div className="flex items-start gap-4">
-            <span className="flex h-16 w-16 items-center justify-center rounded-full bg-brand-50 text-2xl font-bold text-brand-700">
+          <div className="flex flex-wrap items-start gap-4">
+            <span className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-brand-50 text-2xl font-bold text-brand-700">
               {name.replace(/^Dr\.?\s*/i, "").charAt(0) || "D"}
             </span>
-            <div>
-              <h1 className="text-2xl font-bold text-slate-900">{name}</h1>
+            <div className="min-w-0 flex-1">
+              <h1 className="break-words text-2xl font-bold text-slate-900">{name}</h1>
               <p className="font-medium text-brand-700">{doctor.specialty}</p>
-              {doctor.user?.email && <p className="text-sm text-slate-500">{doctor.user.email}</p>}
+              {doctor.user?.email && <p className="break-all text-sm text-slate-500">{doctor.user.email}</p>}
             </div>
-            <span className="ml-auto rounded-lg bg-brand-50 px-3 py-2 font-bold text-brand-700">BDT {doctor.fee ?? "-"}</span>
+            <span className="ml-auto shrink-0 whitespace-nowrap rounded-lg bg-brand-50 px-3 py-2 font-bold text-brand-700">BDT {doctor.fee ?? "-"}</span>
           </div>
           {doctor.bio && <p className="mt-5 leading-relaxed text-slate-600">{doctor.bio}</p>}
-          <dl className="mt-6 grid gap-3 text-sm sm:grid-cols-2">
+          <dl className="mt-6 grid grid-cols-1 gap-3 text-sm sm:grid-cols-2">
             {doctor.experience != null && <div className="rounded-xl bg-slate-50 p-3"><dt className="text-slate-500">Experience</dt><dd className="font-semibold">{doctor.experience} years</dd></div>}
             {doctor.location && <div className="rounded-xl bg-slate-50 p-3"><dt className="text-slate-500">Location</dt><dd className="font-semibold">{doctor.location}</dd></div>}
             {days && <div className="rounded-xl bg-slate-50 p-3"><dt className="text-slate-500">Available days</dt><dd className="font-semibold">{days}</dd></div>}
@@ -206,7 +206,7 @@ export default function DoctorDetailsPage() {
             </div>
             <div>
               <label className="label" htmlFor="promo">Promo code</label>
-              <div className="flex gap-2">
+              <div className="flex flex-col gap-2 sm:flex-row">
                 <input id="promo" className="input flex-1 uppercase" placeholder="e.g. SHEBA20" value={promoCode}
                   onChange={(e) => { setPromoCode(e.target.value); setPromo(null); setPromoMsg(""); }} />
                 <button type="button" className="btn-outline shrink-0" disabled={promoBusy} onClick={applyPromo}>

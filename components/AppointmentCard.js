@@ -32,11 +32,11 @@ export default function AppointmentCard({ appt, showPatient = false, actions }) 
   return (
     <article className="card h-full w-full rounded-2xl !p-5 shadow-md">
       <div className="flex flex-wrap items-start justify-between gap-2">
-        <div>
-          <h3 className="font-bold text-slate-900">{doctorName}</h3>
+        <div className="min-w-0">
+          <h3 className="break-words font-bold text-slate-900">{doctorName}</h3>
           <p className="text-sm text-brand-700">{appt.doctor?.specialty || ""}</p>
           {showPatient && appt.patient?.email && (
-            <p className="text-sm text-slate-500">Account: {appt.patient.name} ({appt.patient.email})</p>
+            <p className="break-all text-sm text-slate-500">Account: {appt.patient.name} ({appt.patient.email})</p>
           )}
         </div>
         <div className="flex flex-wrap gap-1.5">
@@ -57,21 +57,21 @@ export default function AppointmentCard({ appt, showPatient = false, actions }) 
         )}
       </p>
       {details.length > 0 && (
-        <dl className="mt-3 grid gap-2 rounded-xl bg-slate-50 p-3 text-sm sm:grid-cols-2">
+        <dl className="mt-3 grid grid-cols-1 gap-2 rounded-xl bg-slate-50 p-3 text-sm sm:grid-cols-2">
           {details.map(([label, value]) => (
             <div key={label}>
               <dt className="text-xs font-semibold uppercase tracking-wide text-slate-400">{label}</dt>
-              <dd className="font-medium text-slate-700">{value}</dd>
+              <dd className="break-words font-medium text-slate-700">{value}</dd>
             </div>
           ))}
         </dl>
       )}
       {payment.length > 0 && (
-        <dl className="mt-3 grid gap-2 rounded-xl bg-brand-50/70 p-3 text-sm sm:grid-cols-3">
+        <dl className="mt-3 grid grid-cols-1 gap-2 rounded-xl bg-brand-50/70 p-3 text-sm sm:grid-cols-3">
           {payment.map(([label, value]) => (
             <div key={label}>
               <dt className="text-xs font-semibold uppercase tracking-wide text-brand-700/70">{label}</dt>
-              <dd className="font-medium text-slate-700">{value}</dd>
+              <dd className="break-words font-medium text-slate-700">{value}</dd>
             </div>
           ))}
         </dl>

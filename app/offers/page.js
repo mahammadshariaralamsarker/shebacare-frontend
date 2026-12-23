@@ -48,7 +48,7 @@ export default function OffersPage() {
             <Empty title="No offers right now" hint="There are no active promotions at the moment. Please check back later — or book your appointment today." />
           )
           : (
-            <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
               {offers.map((o) => {
                 const discount = o.discountPercent ?? o.discount ?? o.percent;
                 const expiry = o.expiresAt || o.validUntil || o.expiryDate || o.endDate;

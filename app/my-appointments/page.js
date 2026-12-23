@@ -78,14 +78,14 @@ function MyAppointments() {
                   {f === "ALL" ? "All" : f.charAt(0) + f.slice(1).toLowerCase()}
                 </button>
               ))}
-              <input className="input ml-auto max-w-xs" placeholder="Search doctor, status..." value={query} onChange={(e) => setQuery(e.target.value)} />
+              <input className="input w-full sm:ml-auto sm:w-auto sm:max-w-xs" placeholder="Search doctor, status..." value={query} onChange={(e) => setQuery(e.target.value)} />
               <Link href="/doctors" className="btn btn-sm">Book New Appointment</Link>
             </div>
             <div className="mt-4">
               {visible.length === 0
                 ? <Empty title="No appointments found" hint="Find a doctor and book your first slot." />
                 : (
-                  <div className="grid gap-4 lg:grid-cols-2">
+                  <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
                     {visible.map((a) => {
                       const status = statusOf(a);
                       const paid = String(a.paymentStatus || "").toUpperCase() === "PAID";

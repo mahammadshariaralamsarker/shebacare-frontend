@@ -344,14 +344,14 @@ function AdminDashboard() {
               { label: "Follow-ups Pending", value: followUpsPending, hint: `${followups.upcomingTomorrow.length} tomorrow · ${followups.unpaid.length} unpaid` },
               { label: "Inbox", value: inboxTotal, hint: `${contactMessages.length} messages · ${newsletter.length} subscribers` },
             ]} />
-            <div className="grid items-start gap-6 lg:grid-cols-2">
+            <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-2">
               <BarChart title="Appointments by Status"
                 rows={byStatus.map(([status, count]) => ({ label: status, value: Number(count) || 0, display: count }))}
                 emptyText="No appointment data yet." />
               <BarChart title="Per-Doctor Earnings (Top 6)" rows={perDoctorRows}
                 emptyText="No doctor earnings yet." />
             </div>
-            <div className="grid items-start gap-6 lg:grid-cols-2">
+            <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-2">
               <RecentAppointments title="Recent Appointments" items={recentAppointments}
                 emptyText="No appointments yet."
                 renderMeta={(a) => a.doctor?.user?.name || a.doctor?.name || "Doctor"} />
@@ -501,7 +501,7 @@ function AdminDashboard() {
               </select>
             </div>
             <Modal open={!!editingDoctor} onClose={() => setEditingDoctor(null)} title="Edit Doctor Profile" wide>
-              <form onSubmit={saveDoctor} className="grid gap-4 sm:grid-cols-2" noValidate>
+              <form onSubmit={saveDoctor} className="grid grid-cols-1 gap-4 sm:grid-cols-2" noValidate>
                 <div><label className="label">Specialty *</label><input className="input" value={doctorForm.specialty} onChange={(e) => setDoctorForm({ ...doctorForm, specialty: e.target.value })} /></div>
                 <div><label className="label">Fee (BDT) *</label><input type="number" min="1" className="input" value={doctorForm.fee} onChange={(e) => setDoctorForm({ ...doctorForm, fee: e.target.value })} /></div>
                 <div><label className="label">Experience (years)</label><input type="number" min="0" className="input" value={doctorForm.experience} onChange={(e) => setDoctorForm({ ...doctorForm, experience: e.target.value })} /></div>
@@ -682,7 +682,7 @@ function AdminDashboard() {
           </div>
         ) : tab === "appointments" ? (
           appointments.filter(match).length === 0 ? <Empty title={q ? "No matching appointments" : "No appointments yet"} /> : (
-            <div className="grid gap-4 md:grid-cols-2">
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
               {appointments.filter(match).map((a) => (
                 <AppointmentCard key={a.id} appt={a} showPatient actions={(
                   <>
@@ -717,7 +717,7 @@ function AdminDashboard() {
             </div>
           )
         ) : (
-          <div className="grid items-start gap-6 lg:grid-cols-2">
+          <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-2">
             <section>
               <h3 className="font-bold text-slate-900">Newsletter Subscribers <span className="badge bg-brand-50 text-brand-700">{newsletter.length}</span></h3>
               <div className="mt-3 space-y-2">
@@ -753,9 +753,9 @@ function AdminDashboard() {
             const u = userEdit.user; setUserEdit(null);
             act(u.id, () => api(`/api/admin/users/${u.id}/role`, { method: "PATCH", body: { role: userEdit.role } }), `${u.name} is now ${userEdit.role}.`); }}>
             <dl className="space-y-1 text-sm">
-              <div className="flex justify-between"><dt className="text-slate-500">Name</dt><dd className="font-medium">{userEdit.user.name}</dd></div>
-              <div className="flex justify-between"><dt className="text-slate-500">Email</dt><dd className="font-medium">{userEdit.user.email}</dd></div>
-              <div className="flex justify-between"><dt className="text-slate-500">Status</dt><dd className="font-medium">{isBlocked(userEdit.user) ? "Blocked" : "Active"}</dd></div>
+              <div className="flex justify-between gap-3"><dt className="shrink-0" className="text-slate-500">Name</dt><dd className="min-w-0 break-all text-right font-medium">{userEdit.user.name}</dd></div>
+              <div className="flex justify-between gap-3"><dt className="shrink-0" className="text-slate-500">Email</dt><dd className="min-w-0 break-all text-right font-medium">{userEdit.user.email}</dd></div>
+              <div className="flex justify-between gap-3"><dt className="shrink-0" className="text-slate-500">Status</dt><dd className="min-w-0 break-all text-right font-medium">{isBlocked(userEdit.user) ? "Blocked" : "Active"}</dd></div>
             </dl>
             <div><label className="label" htmlFor="userRole">Role</label>
               <select id="userRole" className="input" value={userEdit.role}
