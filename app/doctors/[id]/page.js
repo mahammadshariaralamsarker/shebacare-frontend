@@ -99,7 +99,7 @@ export default function DoctorDetailsPage() {
           ...(promo ? { promoCode: promo.code } : {}),
         },
       });
-      router.push("/dashboard");
+      router.push("/my-appointments");
     } catch (err) {
       setFormError(err.message);
     } finally {

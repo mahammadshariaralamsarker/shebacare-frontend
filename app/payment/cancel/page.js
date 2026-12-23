@@ -13,7 +13,7 @@ export default function PaymentCancelPage() {
           you can pay any time from your dashboard.
         </p>
         <div className="mt-6 flex justify-center gap-3">
-          <Link href="/dashboard" className="btn">Go to My Dashboard</Link>
+          <Link href="/my-appointments" className="btn">Go to My Appointments</Link>
           <Link href="/" className="btn-outline">Find a Doctor</Link>
         </div>
       </div>

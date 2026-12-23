@@ -18,7 +18,7 @@ export default function PrivateRoute({ children, roles }) {
     if (!user) {
       router.replace(`/login?next=${encodeURIComponent(pathname)}`);
     } else if (roles && !roles.includes(user.role)) {
-      router.replace("/dashboard");
+      router.replace(user.role === "ADMIN" ? "/dashboard/admin" : user.role === "DOCTOR" ? "/dashboard/doctor" : "/my-appointments");
     }
   }, [loading, user, roles, pathname, router]);
 

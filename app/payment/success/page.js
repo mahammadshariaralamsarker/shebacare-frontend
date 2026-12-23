@@ -48,7 +48,7 @@ function SuccessContent() {
         </h1>
         <p className="mt-2 text-sm text-slate-500">{message}</p>
         <div className="mt-6 flex justify-center gap-3">
-          <Link href="/dashboard" className="btn">Go to My Dashboard</Link>
+          <Link href="/my-appointments" className="btn">Go to My Appointments</Link>
           <Link href="/" className="btn-outline">Find a Doctor</Link>
         </div>
       </div>

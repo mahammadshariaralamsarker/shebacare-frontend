@@ -3,13 +3,13 @@ import { useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useAuth } from "@/lib/auth";
-import { dashboardFor } from "@/lib/api";
 
 export default function Navbar() {
   const { user, logout } = useAuth();
   const router = useRouter();
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
+  const [menu, setMenu] = useState(false);
 
   const links = [
     { href: "/", label: "Home" },
@@ -21,9 +21,15 @@ export default function Navbar() {
     { href: "/about", label: "About" },
     { href: "/contact", label: "Contact" },
   ];
-  if (user) links.push({ href: dashboardFor(user.role), label: "Dashboard" });
-  if (user?.role === "ADMIN") links.push({ href: "/dashboard/admin", label: "Admin" });
-  if (user?.role === "DOCTOR") links.push({ href: "/dashboard/doctor", label: "Doctor Panel" });
+  const accountLinks = user ? [
+    { href: "/my-appointments", label: "My Appointments" },
+    { href: "/my-payments", label: "My Payments" },
+    { href: "/profile", label: "Profile" },
+    { href: "/change-password", label: "Change Password" },
+    ...(user.role === "ADMIN" ? [{ href: "/dashboard/admin", label: "Admin Panel" }] : []),
+    ...(user.role === "DOCTOR" ? [{ href: "/dashboard/doctor", label: "Doctor Panel" }] : []),
+  ] : [];
+  if (user?.role === "PATIENT") links.push({ href: "/my-appointments", label: "My Appointments" });
 
   function onLogout() {
     logout();
@@ -50,12 +56,25 @@ export default function Navbar() {
 
         <div className="hidden items-center gap-2 lg:flex">
           {user ? (
-            <>
-              <span className="text-sm text-slate-600">
-                {user.name} <span className="badge bg-brand-50 text-brand-700">{user.role}</span>
-              </span>
-              <button onClick={onLogout} className="btn-outline btn-sm">Logout</button>
-            </>
+            <div className="relative">
+              <button onClick={() => setMenu(!menu)} className="btn-outline btn-sm">
+                {user.name} <span className="badge bg-brand-50 text-brand-700">{user.role}</span> ▾
+              </button>
+              {menu && (
+                <div className="absolute right-0 top-full z-50 mt-2 w-56 overflow-hidden rounded-xl border border-slate-200 bg-white py-1 shadow-lg">
+                  {accountLinks.map((l) => (
+                    <Link key={l.href} href={l.href} onClick={() => setMenu(false)}
+                      className={`block px-4 py-2.5 text-sm font-medium ${isActive(l.href) ? "bg-brand-50 text-brand-700" : "text-slate-700 hover:bg-slate-50"}`}>
+                      {l.label}
+                    </Link>
+                  ))}
+                  <button onClick={() => { setMenu(false); onLogout(); }}
+                    className="block w-full border-t border-slate-100 px-4 py-2.5 text-left text-sm font-semibold text-red-600 hover:bg-red-50">
+                    Logout
+                  </button>
+                </div>
+              )}
+            </div>
           ) : (
             <>
               <Link href="/login" className="btn-outline btn-sm">Login</Link>
@@ -76,7 +95,13 @@ export default function Navbar() {
               <Link key={l.href + l.label} href={l.href} className={linkCls(l.href)} onClick={() => setOpen(false)}>{l.label}</Link>
             ))}
             {user ? (
-              <button onClick={onLogout} className="btn-outline mt-2">Logout ({user.name} · {user.role})</button>
+              <>
+                <p className="mt-3 px-2.5 text-xs font-bold uppercase tracking-wide text-slate-400">My Account — {user.name} · {user.role}</p>
+                {accountLinks.map((l) => (
+                  <Link key={l.href} href={l.href} className={linkCls(l.href)} onClick={() => setOpen(false)}>{l.label}</Link>
+                ))}
+                <button onClick={onLogout} className="btn-outline mt-2">Logout</button>
+              </>
             ) : (
               <div className="mt-2 flex gap-2">
                 <Link href="/login" className="btn-outline flex-1" onClick={() => setOpen(false)}>Login</Link>
