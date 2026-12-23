@@ -60,17 +60,17 @@ function AdminDashboard() {
   const isBlocked = (u) => Boolean(u.isBlocked ?? u.blocked);
 
   return (
-    <div className="container-x py-10">
-      <h1 className="text-2xl font-bold text-slate-900">Admin Dashboard</h1>
-      <p className="text-sm text-slate-500">Welcome, {user?.name}. Manage users, appointments and payments.</p>
+    <div className="container-x py-10"><div className="rounded-3xl bg-gradient-to-r from-brand-700 to-emerald-600 p-6 text-white shadow-lg">
+      <h1 className="text-3xl font-extrabold">Admin Dashboard</h1>
+      <p className="mt-1 text-sm text-emerald-50">Welcome, {user?.name}. Manage users, appointments and payments.</p>
 
-      <div className="mt-6"><StatCards stats={stats} /></div>
+      </div><div className="mt-6"><StatCards stats={stats} /></div>
       {notice && <p className="mt-4 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-800">{notice}</p>}
 
       <div className="mt-8 flex gap-2">
         {TABS.map((t) => (
           <button key={t} onClick={() => setTab(t)}
-            className={`rounded-lg px-4 py-2 text-sm font-semibold capitalize ${tab === t ? "bg-brand-600 text-white" : "border border-slate-300 bg-white text-slate-600"}`}>
+            className={`rounded-full px-5 py-2 text-sm font-semibold capitalize shadow-sm transition ${tab === t ? "bg-brand-600 text-white" : "border border-slate-200 bg-white text-slate-600 hover:border-brand-300"}`}>
             {t}
           </button>
         ))}
@@ -81,14 +81,14 @@ function AdminDashboard() {
           : error ? <ErrorBox message={error} onRetry={load} />
           : tab === "users" ? (
             users.length === 0 ? <Empty title="No users found" /> : (
-              <div className="card overflow-x-auto !p-0">
+              <div className="card overflow-x-auto rounded-2xl !p-0 shadow-md">
                 <table className="w-full min-w-[640px] text-left text-sm">
-                  <thead className="bg-slate-50 text-slate-500">
+                  <thead className="bg-brand-50 text-brand-800">
                     <tr><th className="px-4 py-3">Name</th><th className="px-4 py-3">Email</th><th className="px-4 py-3">Role</th><th className="px-4 py-3">Status</th><th className="px-4 py-3">Actions</th></tr>
                   </thead>
                   <tbody>
                     {users.map((u) => (
-                      <tr key={u.id} className="border-t border-slate-100">
+                      <tr key={u.id} className="border-t border-slate-100 hover:bg-slate-50">
                         <td className="px-4 py-3 font-medium">{u.name}</td>
                         <td className="px-4 py-3 text-slate-500">{u.email}</td>
                         <td className="px-4 py-3">
@@ -126,14 +126,14 @@ function AdminDashboard() {
             )
           ) : (
             payments.length === 0 ? <Empty title="No payments yet" hint="Completed Stripe payments will appear here." /> : (
-              <div className="card overflow-x-auto !p-0">
+              <div className="card overflow-x-auto rounded-2xl !p-0 shadow-md">
                 <table className="w-full min-w-[640px] text-left text-sm">
-                  <thead className="bg-slate-50 text-slate-500">
+                  <thead className="bg-brand-50 text-brand-800">
                     <tr><th className="px-4 py-3">Date</th><th className="px-4 py-3">Patient</th><th className="px-4 py-3">Doctor</th><th className="px-4 py-3">Amount</th><th className="px-4 py-3">Status</th></tr>
                   </thead>
                   <tbody>
                     {payments.map((p) => (
-                      <tr key={p.id} className="border-t border-slate-100">
+                      <tr key={p.id} className="border-t border-slate-100 hover:bg-slate-50">
                         <td className="px-4 py-3">{formatDate(p.createdAt || p.date)}</td>
                         <td className="px-4 py-3">{p.patient?.name || p.appointment?.patient?.name || p.user?.name || "-"}</td>
                         <td className="px-4 py-3">{p.doctor?.user?.name || p.appointment?.doctor?.user?.name || "-"}</td>
