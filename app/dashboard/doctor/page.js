@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useState } from "react";
 import PrivateRoute from "@/components/PrivateRoute";
 import AppointmentCard from "@/components/AppointmentCard";
+import DashboardShell from "@/components/DashboardShell";
 import { Empty, ErrorBox, Loading, StatCards } from "@/components/ui";
 import { api, asList, unwrap } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
@@ -20,6 +21,8 @@ function DoctorDashboard() {
   const [busyId, setBusyId] = useState(null);
   const [saving, setSaving] = useState(false);
   const [notice, setNotice] = useState("");
+  const [section, setSection] = useState("overview");
+  const [query, setQuery] = useState("");
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -132,24 +135,35 @@ function DoctorDashboard() {
 
   const set = (k) => (e) => setForm({ ...form, [k]: e.target.value });
 
-  return (
-    <div className="container-x py-10">
-      <div className="rounded-3xl bg-gradient-to-r from-brand-700 to-emerald-600 p-6 text-white shadow-lg">
-        <h1 className="text-3xl font-extrabold">Doctor Dashboard</h1>
-        <p className="mt-1 text-sm text-emerald-50">Welcome, {user?.name}. Manage requests and your public profile.</p>
-      </div>
+  const q = query.trim().toLowerCase();
+  const visible = q ? appointments.filter((a) => JSON.stringify(a).toLowerCase().includes(q)) : appointments;
+  const go = (id) => { setSection(id); document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" }); };
 
-      <div className="mt-6"><StatCards stats={stats} /></div>
+  return (
+    <DashboardShell
+      title="Doctor Dashboard"
+      subtitle={`Welcome, ${user?.name || ""}. Manage requests and your public profile.`}
+      search={query} onSearch={setQuery} searchPlaceholder="Search requests..."
+      nav={[
+        { label: "Overview", icon: "overview", active: section === "overview", onClick: () => go("overview") },
+        { label: "Appointment Requests", icon: "calendar", active: section === "requests", badge: appointments.length, onClick: () => go("requests") },
+        { label: "My Profile", icon: "profile", active: section === "profile", onClick: () => go("profile") },
+        { label: "Find a Doctor", icon: "search", href: "/" },
+      ]}
+    >
+      <section id="overview" className="scroll-mt-24">
+        <StatCards stats={stats} />
+      </section>
       {notice && <p className="mt-4 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-800">{notice}</p>}
 
       <div className="mt-8 grid items-start gap-6 lg:grid-cols-5">
-        <section className="lg:col-span-3">
+        <section id="requests" className="scroll-mt-24 lg:col-span-3">
           <h2 className="text-lg font-bold text-slate-900">Appointment Requests</h2>
           <div className="mt-4 space-y-4">
             {loading ? <Loading text="Loading appointments..." />
               : error ? <ErrorBox message={error} onRetry={load} />
-              : appointments.length === 0 ? <Empty title="No appointment requests yet" hint="New patient bookings will appear here." />
-              : appointments.map((a) => {
+              : visible.length === 0 ? <Empty title={q ? "No matching requests" : "No appointment requests yet"} hint={q ? "Try a different search." : "New patient bookings will appear here."} />
+              : visible.map((a) => {
                 const status = String(a.status || "").toUpperCase();
                 return (
                   <AppointmentCard key={a.id} appt={a} showPatient actions={(
@@ -170,7 +184,7 @@ function DoctorDashboard() {
           </div>
         </section>
 
-        <section className="card rounded-2xl shadow-md lg:col-span-2">
+        <section id="profile" className="card scroll-mt-24 rounded-2xl shadow-md lg:col-span-2">
           <h2 className="text-lg font-bold text-slate-900">{profile ? "Edit My Doctor Profile" : "Create My Doctor Profile"}</h2>
           <p className="mt-1 text-sm text-slate-500">This is what patients see on the home page.</p>
           <form onSubmit={saveProfile} className="mt-4 space-y-4" noValidate>
@@ -218,7 +232,7 @@ function DoctorDashboard() {
           </form>
         </section>
       </div>
-    </div>
+    </DashboardShell>
   );
 }
 

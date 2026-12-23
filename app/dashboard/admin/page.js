@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useState } from "react";
 import PrivateRoute from "@/components/PrivateRoute";
 import AppointmentCard from "@/components/AppointmentCard";
+import DashboardShell from "@/components/DashboardShell";
 import { Empty, ErrorBox, Loading, StatCards, StatusBadge, formatDate } from "@/components/ui";
 import { api, asList, unwrap } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
@@ -19,6 +20,7 @@ function AdminDashboard() {
   const [error, setError] = useState("");
   const [busyId, setBusyId] = useState(null);
   const [notice, setNotice] = useState("");
+  const [query, setQuery] = useState("");
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -59,35 +61,39 @@ function AdminDashboard() {
 
   const isBlocked = (u) => Boolean(u.isBlocked ?? u.blocked);
 
+  const q = query.trim().toLowerCase();
+  const match = (x) => !q || JSON.stringify(x).toLowerCase().includes(q);
+  const visibleUsers = users.filter(match);
+  const visibleAppointments = appointments.filter(match);
+  const visiblePayments = payments.filter(match);
+
   return (
-    <div className="container-x py-10"><div className="rounded-3xl bg-gradient-to-r from-brand-700 to-emerald-600 p-6 text-white shadow-lg">
-      <h1 className="text-3xl font-extrabold">Admin Dashboard</h1>
-      <p className="mt-1 text-sm text-emerald-50">Welcome, {user?.name}. Manage users, appointments and payments.</p>
-
-      </div><div className="mt-6"><StatCards stats={stats} /></div>
+    <DashboardShell
+      title="Admin Dashboard"
+      subtitle={`Welcome, ${user?.name || ""}. Manage users, appointments and payments.`}
+      search={query} onSearch={setQuery} searchPlaceholder={`Search ${tab}...`}
+      nav={[
+        { label: "Users", icon: "users", active: tab === "users", badge: users.length, onClick: () => setTab("users") },
+        { label: "Appointments", icon: "calendar", active: tab === "appointments", badge: appointments.length, onClick: () => setTab("appointments") },
+        { label: "Payments", icon: "card", active: tab === "payments", badge: payments.length, onClick: () => setTab("payments") },
+        { label: "Find a Doctor", icon: "search", href: "/" },
+      ]}
+    >
+      <StatCards stats={stats} />
       {notice && <p className="mt-4 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-800">{notice}</p>}
-
-      <div className="mt-8 flex gap-2">
-        {TABS.map((t) => (
-          <button key={t} onClick={() => setTab(t)}
-            className={`rounded-full px-5 py-2 text-sm font-semibold capitalize shadow-sm transition ${tab === t ? "bg-brand-600 text-white" : "border border-slate-200 bg-white text-slate-600 hover:border-brand-300"}`}>
-            {t}
-          </button>
-        ))}
-      </div>
 
       <div className="mt-5">
         {loading ? <Loading text="Loading admin data..." />
           : error ? <ErrorBox message={error} onRetry={load} />
           : tab === "users" ? (
-            users.length === 0 ? <Empty title="No users found" /> : (
+            visibleUsers.length === 0 ? <Empty title={q ? "No matching users" : "No users found"} /> : (
               <div className="card overflow-x-auto rounded-2xl !p-0 shadow-md">
                 <table className="w-full min-w-[640px] text-left text-sm">
                   <thead className="bg-brand-50 text-brand-800">
                     <tr><th className="px-4 py-3">Name</th><th className="px-4 py-3">Email</th><th className="px-4 py-3">Role</th><th className="px-4 py-3">Status</th><th className="px-4 py-3">Actions</th></tr>
                   </thead>
                   <tbody>
-                    {users.map((u) => (
+                    {visibleUsers.map((u) => (
                       <tr key={u.id} className="border-t border-slate-100 hover:bg-slate-50">
                         <td className="px-4 py-3 font-medium">{u.name}</td>
                         <td className="px-4 py-3 text-slate-500">{u.email}</td>
@@ -119,20 +125,20 @@ function AdminDashboard() {
               </div>
             )
           ) : tab === "appointments" ? (
-            appointments.length === 0 ? <Empty title="No appointments yet" /> : (
+            visibleAppointments.length === 0 ? <Empty title={q ? "No matching appointments" : "No appointments yet"} /> : (
               <div className="grid gap-4 md:grid-cols-2">
-                {appointments.map((a) => <AppointmentCard key={a.id} appt={a} showPatient />)}
+                {visibleAppointments.map((a) => <AppointmentCard key={a.id} appt={a} showPatient />)}
               </div>
             )
           ) : (
-            payments.length === 0 ? <Empty title="No payments yet" hint="Completed Stripe payments will appear here." /> : (
+            visiblePayments.length === 0 ? <Empty title={q ? "No matching payments" : "No payments yet"} hint="Completed Stripe payments will appear here." /> : (
               <div className="card overflow-x-auto rounded-2xl !p-0 shadow-md">
                 <table className="w-full min-w-[640px] text-left text-sm">
                   <thead className="bg-brand-50 text-brand-800">
                     <tr><th className="px-4 py-3">Date</th><th className="px-4 py-3">Patient</th><th className="px-4 py-3">Doctor</th><th className="px-4 py-3">Amount</th><th className="px-4 py-3">Status</th></tr>
                   </thead>
                   <tbody>
-                    {payments.map((p) => (
+                    {visiblePayments.map((p) => (
                       <tr key={p.id} className="border-t border-slate-100 hover:bg-slate-50">
                         <td className="px-4 py-3">{formatDate(p.createdAt || p.date)}</td>
                         <td className="px-4 py-3">{p.patient?.name || p.appointment?.patient?.name || p.user?.name || "-"}</td>
@@ -147,7 +153,7 @@ function AdminDashboard() {
             )
           )}
       </div>
-    </div>
+    </DashboardShell>
   );
 }
 
