@@ -60,9 +60,9 @@ After login each role lands on its own dashboard (`/dashboard`,
 
 ## Live links
 
-- Live client: _TODO — add deployed URL here_
-- Live server: _TODO — add deployed API URL here_
-- Backend repo: _TODO — add GitHub link here_
+- Live client: https://shebacare-frontend.vercel.app
+- Live server: https://shebacare-backend.onrender.com (Swagger: https://shebacare-backend.onrender.com/api/docs)
+- Backend repo: https://github.com/mahammadshariaralamsarker/shebacare-backend
 
 ## Test logins
 
